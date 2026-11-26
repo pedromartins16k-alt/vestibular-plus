@@ -71,6 +71,23 @@ async function getValidSession() {
 }
 // ─────────────────────────────────────────────────────────────────────────────
 
+const VERSAO_RUBRICA = 'enem-v5-2026';
+
+/**
+ * Gera fingerprint determinístico client-side idêntico ao do backend (djb2).
+ * Permite manter consistência e rastreabilidade mesmo sem coluna no banco.
+ */
+function calcularFingerprintClient(texto, propostaId = '', vestibularId = '') {
+  const textoNorm = String(texto || '').toLowerCase().replace(/\s+/g, ' ').trim();
+  const chave = `${textoNorm}|${propostaId || ''}|${vestibularId || ''}|${VERSAO_RUBRICA}`;
+  let hash = 5381;
+  for (let i = 0; i < chave.length; i++) {
+    hash = ((hash << 5) + hash) ^ chave.charCodeAt(i);
+    hash = hash >>> 0;
+  }
+  return hash.toString(16).padStart(8, '0');
+}
+
 // Chaves de Armazenamento
 const STORAGE_PREFIX_HISTORICO = 'vestibular_redacoes_concluidas_';
 const STORAGE_PREFIX_DRAFT = 'redacao_draft_';
@@ -162,8 +179,11 @@ function normalizarRedacaoBanco(row) {
     tipo_genero: 'Dissertativo-argumentativo',
     texto: row.conteudo,
     palavras: row.total_palavras,
+    total_palavras: row.total_palavras,
     caracteres: row.total_caracteres,
+    total_caracteres: row.total_caracteres,
     linhas: row.total_linhas,
+    total_linhas: row.total_linhas,
     tempo_segundos: tempoSegundos,
     tempo_formatado: `${horas}:${minutos}:${segs}`,
     data_envio: row.finalizada_em || row.created_at,
@@ -231,7 +251,8 @@ async function carregarHistoricoSupabase() {
           mapaTodasAvaliacoes.get(av.redacao_id).push(av);
         });
 
-        function formatarItemAvaliacao(av) {
+        function formatarItemAvaliacao(av, textoRedacao = '', propostaId = '', vestibularId = '') {
+          const fpCalculado = av.fingerprint || (textoRedacao ? calcularFingerprintClient(textoRedacao, propostaId, vestibularId) : null);
           return {
             nota_total: Number(av.nota_total),
             nota_maxima: Number(av.nota_maxima) || 1000,
@@ -244,6 +265,8 @@ async function carregarHistoricoSupabase() {
             feedback_geral: av.feedback_geral || '',
             modelo_utilizado: av.modelo_ia || 'ia',
             corrigido_em: av.criado_em,
+            fingerprint: fpCalculado,
+            rubrica_versao: av.rubrica_versao || VERSAO_RUBRICA,
             persistido_no_banco: true
           };
         }
@@ -253,9 +276,9 @@ async function carregarHistoricoSupabase() {
           if (mapaTodasAvaliacoes.has(r.id)) {
             const lista = mapaTodasAvaliacoes.get(r.id);
             // A mais recente é a avaliação ativa
-            r.avaliacao_ia = formatarItemAvaliacao(lista[0]);
+            r.avaliacao_ia = formatarItemAvaliacao(lista[0], r.texto, r.proposta_id, r.vestibular_id);
             // As demais são o histórico de avaliações passadas
-            r.historico_avaliacoes = lista.slice(1).map(formatarItemAvaliacao);
+            r.historico_avaliacoes = lista.slice(1).map(item => formatarItemAvaliacao(item, r.texto, r.proposta_id, r.vestibular_id));
             r.status = 'corrigida_por_ia';
             houveAtualizacao = true;
           }
@@ -446,9 +469,9 @@ function iniciarEditor(proposta) {
   const containerColetanea = document.getElementById('coletanea-textos-lista');
   containerColetanea.innerHTML = (proposta.textos_motivadores || []).map(t => `
     <div class="texto-mot-item">
-      <strong>${t.titulo}</strong>
-      <p style="margin:6px 0 0;">${t.conteudo}</p>
-      ${t.fonte ? `<div class="texto-mot-fonte">Fonte: ${t.fonte}</div>` : ''}
+      <strong>${escapeHtml(t.titulo)}</strong>
+      <p style="margin:6px 0 0;">${escapeHtml(t.conteudo)}</p>
+      ${t.fonte ? `<div class="texto-mot-fonte">Fonte: ${escapeHtml(t.fonte)}</div>` : ''}
     </div>
   `).join('');
 
@@ -642,9 +665,12 @@ async function finalizarRedacao() {
     btnFinalizar.textContent = 'Finalizando... ⏳';
   }
 
-  // Verifica autenticação se for salvar no Supabase
-  const { data: { session } } = await supabase.auth.getSession();
+  // Verifica autenticação se for salvar no Supabase (renovando preventivamente se necessário)
+  const session = await getValidSession();
   const currentUserId = session?.user?.id || sessionUserId;
+  if (session?.user?.id) {
+    sessionUserId = session.user.id;
+  }
 
   if (!currentUserId) {
     if (btnFinalizar) {
@@ -723,8 +749,11 @@ async function finalizarRedacao() {
     tipo_genero: propostaAtiva.tipo_genero,
     texto: texto,
     palavras: palavras,
+    total_palavras: palavras,
     caracteres: texto.length,
+    total_caracteres: texto.length,
     linhas: totalLinhas,
+    total_linhas: totalLinhas,
     tempo_segundos: timerSegundos,
     tempo_formatado: document.getElementById('cronometro-display')?.textContent || '00:00:00',
     data_envio: agoraIso,
@@ -2080,9 +2109,10 @@ function renderizarBlocoAvaliacaoIA(r, matriz) {
     : '';
 
   // Banner para extensão do texto
-  const ext = av.extensao || (r.total_palavras ? {
-    total_palavras: r.total_palavras,
-    status: r.total_palavras < 320 ? 'abaixo_do_recomendado' : (r.total_palavras > 650 ? 'acima_do_recomendado' : 'adequado'),
+  const totalPalavrasEfetivo = Number(r.total_palavras || r.palavras || 0);
+  const ext = av.extensao || (totalPalavrasEfetivo > 0 ? {
+    total_palavras: totalPalavrasEfetivo,
+    status: totalPalavrasEfetivo < 320 ? 'abaixo_do_recomendado' : (totalPalavrasEfetivo > 650 ? 'acima_do_recomendado' : 'adequado'),
     faixa_recomendada: 'Entre 350 e 600 palavras (25 a 30 linhas)'
   } : null);
 
