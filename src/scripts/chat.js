@@ -873,7 +873,7 @@ function integrarChatParaFlashcards(conteudoTutor) {
     verso:  p.verso,
     materia_nome: materiaNome,
     materia_id:   materiaId,
-    assunto:      [materiaNome, vestibularAtivo].filter(Boolean).join(' · '),
+    assunto:      materiaNome,
     vestibular:   vestibularAtivo || 'enem',
     usuario_id:   userId
   }));
