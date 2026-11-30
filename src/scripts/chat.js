@@ -245,7 +245,7 @@ function injetarSeletorVestibular() {
         align-items: center;
         gap: 6px;
         padding: 6px 12px;
-        background: var(--bg-card);
+        background: var(--bg-elevated, var(--bg-surface));
         border: 1.5px solid var(--border-color);
         border-radius: var(--radius-full, 999px);
         color: var(--text-primary);
@@ -270,15 +270,15 @@ function injetarSeletorVestibular() {
       .tutor-vest-btn.open .vest-chevron { transform: rotate(180deg); }
       .tutor-vest-menu {
         display: none;
-        position: absolute;
-        top: calc(100% + 6px);
-        left: 0;
+        position: fixed;
         z-index: 9999;
-        background: var(--bg-card);
+        background: var(--bg-surface);
         border: 1.5px solid var(--border-color);
         border-radius: var(--radius-lg, 14px);
-        box-shadow: 0 8px 32px rgba(0,0,0,0.3);
-        min-width: 160px;
+        box-shadow: var(--shadow-soft, 0 12px 32px rgba(0,0,0,0.35));
+        min-width: 170px;
+        max-height: 320px;
+        overflow-y: auto;
         padding: 6px;
         list-style: none;
         margin: 0;
@@ -368,21 +368,33 @@ function injetarSeletorVestibular() {
     menu.appendChild(li);
   });
 
+  function posicionarMenu() {
+    const rect = btn.getBoundingClientRect();
+    menu.style.top = `${Math.round(rect.bottom + 6)}px`;
+    menu.style.left = `${Math.round(Math.min(rect.left, window.innerWidth - 186))}px`;
+  }
+
   // Abrir/fechar
   btn.addEventListener('click', (e) => {
     e.stopPropagation();
     const isOpen = menu.classList.toggle('open');
     btn.classList.toggle('open', isOpen);
+    if (isOpen) posicionarMenu();
   });
 
-  // Fechar ao clicar fora
-  document.addEventListener('click', () => {
-    menu.classList.remove('open');
-    btn.classList.remove('open');
+  // Fechar ao clicar fora ou redimensionar
+  document.addEventListener('click', (e) => {
+    if (!menu.contains(e.target) && !btn.contains(e.target)) {
+      menu.classList.remove('open');
+      btn.classList.remove('open');
+    }
+  });
+  window.addEventListener('resize', () => {
+    if (menu.classList.contains('open')) posicionarMenu();
   });
 
   dropdownWrap.appendChild(btn);
-  dropdownWrap.appendChild(menu);
+  document.body.appendChild(menu);
   wrap.appendChild(labelEl);
   wrap.appendChild(dropdownWrap);
   container.insertBefore(wrap, container.firstChild);
@@ -462,7 +474,11 @@ function atualizarSugestoesDinamicas() {
   const sugestoes = SUGESTOES_POR_VESTIBULAR[vestibularAtivo] || SUGESTOES_POR_VESTIBULAR.default;
   const btns = sugestoesGrid.querySelectorAll('.sugestao-btn');
   btns.forEach((btn, i) => {
-    if (sugestoes[i]) btn.dataset.pergunta = sugestoes[i];
+    if (sugestoes[i]) {
+      btn.dataset.pergunta = sugestoes[i];
+      const textoEl = btn.querySelector('.sugestao-texto');
+      if (textoEl) textoEl.textContent = sugestoes[i];
+    }
   });
 }
 
