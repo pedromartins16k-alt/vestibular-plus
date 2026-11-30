@@ -1,4 +1,4 @@
-/**
+﻿/**
  * questoes.js — Laboratório de Questões (Vestibular+)
  *
  * Sistema profissional de resolução de exercícios, feedback pedagógico,
@@ -444,7 +444,7 @@ function renderizarQuestao() {
     return;
   }
 
-  const corMateria = q.materias?.cor || '#7c3aed';
+  const corMateria = q.materias?.cor || 'var(--color-primary-500, #7c3aed)';
   const nomeMateria = q.materias?.nome || 'Geral';
   const favoritado = favoritosSet.has(q.id);
 

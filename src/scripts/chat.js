@@ -1,4 +1,4 @@
-import { iniciarNotificacoes } from './notificacoes-global.js';
+﻿import { iniciarNotificacoes } from './notificacoes-global.js';
 import { iniciarBusca } from './busca-global.js';
 import { supabase } from '../lib/supabaseClient.js';
 import { exigirAutenticacao } from '../lib/authGuard.js';
@@ -70,7 +70,7 @@ function obterIconeMateria(nome, iconeBanco) {
 }
 
 const DEFAULT_MATERIAS = [
-  { id: 'matematica', nome: 'Matemática', cor: '#7c3aed', icone: '📐' },
+  { id: 'matematica', nome: 'Matemática', cor: 'var(--color-primary-500, #7c3aed)', icone: '📐' },
   { id: 'portugues', nome: 'Português', cor: '#3b82f6', icone: '📚' },
   { id: 'fisica', nome: 'Física', cor: '#a855f7', icone: '⚡' },
   { id: 'quimica', nome: 'Química', cor: '#38bdf8', icone: '🧪' },

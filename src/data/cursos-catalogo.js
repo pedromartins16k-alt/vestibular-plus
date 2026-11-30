@@ -565,6 +565,32 @@ export const CATALOGO_CURSOS = [
           criarAula('Química geral, estequiometria e funções orgânicas', 'Química', 40, ['Reações redox e eletroquímica', 'Reconhecimento de biomoléculas'], 'Revise nomenclatura IUPAC e balanceamento redox.', null),
         ],
       },
+      {
+        titulo: 'Módulo 3 — Física, Matemática e Redação FMABC',
+        materia: 'Física',
+        aulas: [
+          criarAula(
+            'Física clínica: óptica, termodinâmica e eletricidade',
+            'Física',
+            35,
+            ['Óptica geométrica — refração e lentes corretivas', 'Calor e troca de temperatura corporal', 'Circuitos resistivos e segurança hospitalar'],
+            'Questões de Física em vestibulares médicos costumam contextualizar fenômenos em equipamentos hospitalares (raio-X, tomógrafo, desfibrilador). Compreenda o princípio físico por trás de cada aparelho.',
+            {
+              enunciado: 'Um desfibrilador armazena carga num capacitor e a libera ao coração em milissegundos. Qual grandeza física é essencial para calcular a energia entregue ao paciente?',
+              alternativas: [
+                'Resistência interna da fonte de tensão contínua.',
+                'Capacitância do capacitor e a tensão aplicada (E = ½CV²).',
+                'Comprimento dos fios metálicos do aparelho.',
+                'Apenas a corrente de pico, sem considerar a tensão.'
+              ],
+              correta: 1,
+              explicacao: 'A energia armazenada num capacitor é E = ½CV², onde C é a capacitância (farads) e V a tensão de carga.'
+            }
+          ),
+          criarAula('Matemática e estatística médica', 'Matemática', 30, ['Probabilidade em diagnósticos (sensibilidade/especificidade)', 'Logaritmos e progressões em dosagens'], 'Sensibilidade e especificidade de exames são temas favoritos em vestibulares de Medicina.', null),
+          criarAula('Redação bioética: saúde, ciência e sociedade', 'Redação', 30, ['Acesso à saúde pública no Brasil', 'Dilemas éticos em pesquisas clínicas'], 'Fundamente propostas com agente e ação concretos (SUS, MS, Conselhos de Medicina).', null),
+        ],
+      },
     ],
   },
   {
@@ -611,6 +637,32 @@ export const CATALOGO_CURSOS = [
         aulas: [
           criarAula('Juros compostos, taxas, probabilidade e funções FGV', 'Matemática', 45, ['Equivalência de capitais e séries de pagamento', 'Combinatória e funções'], 'Treine problemas extensos de Matemática sem errar passagens algébricas.', null),
           criarAula('Atualidades econômicas, geopolítica e ética empresarial', 'Atualidades', 35, ['Política monetária, câmbio, ESG e blocos econômicos'], 'Conecte fatos atuais a conceitos de Geografia Econômica e História Contemporânea.', null),
+        ],
+      },
+      {
+        titulo: 'Módulo 3 — Inglês, Redação Executiva e Raciocínio Lógico FGV',
+        materia: 'Inglês',
+        aulas: [
+          criarAula(
+            'Inglês corporativo na FGV: compreensão de textos técnicos',
+            'Inglês',
+            35,
+            ['Leitura de artigos de The Economist e Harvard Business Review', 'Vocabulário de negócios, finanças e tecnologia', 'Inferência e paráfrase em contexto formal'],
+            'A FGV inclui textos em inglês com temas de economia, gestão e tecnologia. Treine vocabulário de alta frequência em publicações de negócios para identificar ideias centrais mesmo sem entender cada palavra.',
+            {
+              enunciado: 'Qual estratégia de leitura é mais eficiente para textos técnicos em inglês na FGV?',
+              alternativas: [
+                'Traduzir palavra por palavra, interrompendo o fluxo de leitura.',
+                'Ler títulos, tópicos e primeiro parágrafo para antecipar contexto, depois confirmar detalhes pelo texto.',
+                'Ignorar o texto e responder pelas alternativas por eliminação.',
+                'Ler o texto de trás para frente, começando pela última frase.'
+              ],
+              correta: 1,
+              explicacao: 'A leitura por tópicos (skimming) localiza o contexto; a leitura seletiva (scanning) confirma detalhes específicos pedidos pela questão.'
+            }
+          ),
+          criarAula('Redação FGV: dissertação de alto impacto', 'Redação', 35, ['Tese clara e consistente na abertura', 'Dois argumentos bem desenvolvidos com dados', 'Conclusão propositiva sem repetir a tese'], 'Avaliadores da FGV valorizam coerência lógica, vocabulário preciso e posicionamento bem sustentado por dados econômicos ou históricos.', null),
+          criarAula('Raciocínio lógico e Análise Combinatória FGV', 'Matemática', 30, ['Proposições, tabelas-verdade e silogismos', 'Princípio fundamental da contagem'], 'Questões de lógica proposicional da FGV pedem atenção às negações e conectivos (se...então, e, ou).', null),
         ],
       },
     ],
@@ -661,6 +713,31 @@ export const CATALOGO_CURSOS = [
           criarAula('Leitura analítica em Inglês e Redação persuasiva', 'Inglês', 35, ['Artigos de economia, tecnologia e direito', 'Redação estruturada com clareza executiva'], 'Pratique sintetizar argumentos pró e contra em poucos minutos.', null),
         ],
       },
+      {
+        titulo: 'Módulo 3 — Preparação para a Etapa Oral e Simulados Integrados Insper',
+        materia: 'Raciocínio Lógico',
+        aulas: [
+          criarAula(
+            'Como se sair bem na dinâmica de grupo e arguição oral',
+            'Estratégia',
+            30,
+            ['Regras de ouro para dinâmicas: ouvir antes de falar', 'Estruturar argumento oral em 3 partes (contexto → posição → evidência)', 'Erros que eliminam na arguição (interrupção agressiva, resposta vaga)'],
+            'Na 2ª fase do Insper, avaliadores observam capacidade de escuta ativa, raciocínio estruturado em tempo limitado e postura colaborativa — não apenas quem fala mais alto.',
+            {
+              enunciado: 'Durante uma dinâmica de grupo no Insper, qual comportamento demonstra maior maturidade intelectual?',
+              alternativas: [
+                'Falar o máximo possível sem deixar os outros participarem.',
+                'Escutar os colegas ativamente, construir sobre as ideias deles e apresentar posição fundamentada com evidências.',
+                'Concordar com tudo para evitar conflitos.',
+                'Mudar de posição a cada comentário do avaliador.'
+              ],
+              correta: 1,
+              explicacao: 'O Insper avalia liderança colaborativa: quem escuta, sintetiza e contribui com argumento próprio se destaca mais do que quem domina o tempo de fala.'
+            }
+          ),
+          criarAula('Simulado integrado: Matemática, Português e Inglês Insper', 'Matemática', 50, ['Questões de provas anteriores comentadas', 'Gestão de tempo no bloco único'], 'Alterne entre tipos de questão para simular a fadiga real da prova e treinar foco.', null),
+        ],
+      },
     ],
   },
   {
@@ -707,6 +784,31 @@ export const CATALOGO_CURSOS = [
         aulas: [
           criarAula('História contemporânea, geografia social e literatura', 'História', 35, ['Movimentos sociais no Brasil', 'Literatura e contexto histórico'], 'Relacione obras literárias às transformações políticas brasileiras.', null),
           criarAula('Matemática e Ciências da Natureza essenciais', 'Matemática', 35, ['Funções, porcentagem, ecologia e química básica'], 'Garanta os pontos das questões diretas de Matemática e Natureza para abrir vantagem.', null),
+        ],
+      },
+      {
+        titulo: 'Módulo 3 — Inglês, Filosofia e Simulado Final PUC-SP',
+        materia: 'Inglês',
+        aulas: [
+          criarAula(
+            'Inglês e Filosofia na PUC-SP: leitura densa e argumentação',
+            'Inglês',
+            30,
+            ['Interpretação de textos em inglês com tema social', 'Filosofia contemporânea: ética, epistemologia e política', 'Conexão entre texto filosófico e realidade brasileira'],
+            'A PUC-SP cobra Inglês com textos de teor filosófico ou social. Leia com calma a questão em inglês, identifique a ideia central e elimine alternativas que extrapolam o texto.',
+            {
+              enunciado: 'Ao responder questões de Inglês com textos de teor filosófico na PUC-SP, qual é a armadilha mais comum?',
+              alternativas: [
+                'Usar o contexto do texto para inferir o significado de palavras desconhecidas.',
+                'Escolher alternativas que fazem sentido fora do texto mas contradizem o que o autor afirma.',
+                'Verificar se a alternativa parafraseia fielmente a ideia do parágrafo referenciado.',
+                'Ler primeiro o comando da questão para direcionar a leitura.'
+              ],
+              correta: 1,
+              explicacao: 'Distratores de extrapolação apresentam afirmações verdadeiras no mundo real mas não sustentadas pelo texto — a PUC-SP usa esse padrão frequentemente.'
+            }
+          ),
+          criarAula('Simulado integrado PUC-SP com gabarito comentado', 'Estratégia', 45, ['Gestão do tempo na prova única', 'Revisão das principais pegadinhas por área'], 'Pratique a prova completa sem pausas para diagnosticar resistência de concentração ao longo do exame.', null),
         ],
       },
     ],
@@ -757,6 +859,31 @@ export const CATALOGO_CURSOS = [
           criarAula('Português, Redação e Humanas PUC-Campinas', 'Português', 30, ['Interpretação e dissertação argumentativa'], 'Mantenha paragrafação equilibrada e tese objetiva.', null),
         ],
       },
+      {
+        titulo: 'Módulo 3 — Matemática, Física e Simulado PUC-Campinas',
+        materia: 'Matemática',
+        aulas: [
+          criarAula(
+            'Matemática e Física aplicadas na PUC-Campinas',
+            'Matemática',
+            40,
+            ['Funções, progressões e trigonometria', 'Mecânica, óptica e eletromagnetismo básico', 'Gestão de tempo: 72 questões em 4 horas'],
+            'O vestibular da PUC-Campinas exige domínio equilibrado de Exatas. Aloque tempo proporcional por área: Matemática e Física costumam ter maior peso de acerto para candidatos de Exatas.',
+            {
+              enunciado: 'No vestibular da PUC-Campinas, qual abordagem de gestão de tempo é mais indicada para candidatos de Exatas?',
+              alternativas: [
+                'Começar pela redação, depois Humanas e deixar Exatas por último.',
+                'Passar pelo caderno inteiro rapidamente, resolver as fáceis e marcar as que exigem mais tempo para segunda passagem.',
+                'Responder todas as questões de Matemática antes mesmo de ler as de Português.',
+                'Dividir o tempo igualmente por número de questões sem considerar a dificuldade.'
+              ],
+              correta: 1,
+              explicacao: 'A técnica de duas passagens garante que questões fáceis sejam respondidas sem risco de falta de tempo no final.'
+            }
+          ),
+          criarAula('Inglês e conhecimentos gerais PUC-Campinas', 'Inglês', 25, ['Vocabulary e gramática em contexto', 'Atualidades nacionais e internacionais'], 'Questões de Inglês na PUC-Campinas são intermediárias — foque em vocabulário de alta frequência e gramática essencial.', null),
+        ],
+      },
     ],
   },
   {
@@ -803,6 +930,32 @@ export const CATALOGO_CURSOS = [
         aulas: [
           criarAula('Funções, geometria e física básica Mackenzie', 'Matemática', 35, ['Geometria plana/espacial para Engenharias e Arquitetura', 'Mecânica e eletricidade'], 'Para Arquitetura e Engenharias, priorize geometria espacial, trigonometria e mecânica.', null),
           criarAula('Gramática, interpretação e História/Atualidades', 'Português', 30, ['Classes gramaticais e coesão', 'Brasil República e atualidades'], 'Para Direito e Comunicação, capriche em gramática aplicada e repertório histórico.', null),
+        ],
+      },
+      {
+        titulo: 'Módulo 3 — Química, Biologia, Inglês e Simulado Final Mackenzie',
+        materia: 'Química',
+        aulas: [
+          criarAula(
+            'Química e Biologia no vestibular Mackenzie',
+            'Química',
+            35,
+            ['Reações inorgânicas, soluções e pH', 'Genética e ecologia — temas mais frequentes', 'Questões interdisciplinares Química–Biologia'],
+            'O vestibular do Mackenzie costuma testar Química e Biologia com questões diretas e enunciados curtos. Priorize os temas de maior recorrência histórica: termoquímica, funções orgânicas, genética mendeliana e ecologia.',
+            {
+              enunciado: 'Qual tema de Química tem maior recorrência nos vestibulares do Mackenzie ao longo dos últimos anos?',
+              alternativas: [
+                'Química Quântica e modelos atômicos avançados.',
+                'Funções inorgânicas, estequiometria, termoquímica e funções orgânicas básicas.',
+                'Síntese industrial de polímeros e petroquímica avançada.',
+                'Física-Química: pilhas de combustível e células de hidrogênio.'
+              ],
+              correta: 1,
+              explicacao: 'Funções inorgânicas, estequiometria, termoquímica e introdução à orgânica aparecem com alta frequência no Mackenzie, sendo base sólida para maximizar a nota.'
+            }
+          ),
+          criarAula('Inglês intermediário e redação discursiva Mackenzie', 'Inglês', 30, ['Compreensão de textos com temas de comportamento e sociedade', 'Redação com proposta de solução clara'], 'Treine redação com introdução impactante e dois argumentos bem desenvolvidos com exemplos reais.', null),
+          criarAula('Simulado integrado Mackenzie + análise de erros', 'Estratégia', 45, ['Prova completa cronometrada', 'Mapeamento das matérias com maior taxa de erro'], 'Use o simulado para identificar lacunas remanescentes e distribuir o tempo de estudo restante de forma eficiente.', null),
         ],
       },
     ],

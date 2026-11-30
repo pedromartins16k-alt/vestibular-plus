@@ -1,4 +1,4 @@
-import { iniciarNotificacoes } from './notificacoes-global.js';
+﻿import { iniciarNotificacoes } from './notificacoes-global.js';
 import { iniciarBusca } from './busca-global.js';
 import { supabase } from '../lib/supabaseClient.js';
 import { exigirAutenticacao } from '../lib/authGuard.js';
@@ -50,7 +50,7 @@ function renderResumos() {
   }
 
   gridResumos.innerHTML = resumosFavoritados.map((r, i) => {
-    const cor = r.materias?.cor || '#7c3aed';
+    const cor = r.materias?.cor || 'var(--color-primary-500, #7c3aed)';
     const nomeMateria = r.materias?.nome || 'Geral';
     const previa = r.conteudo.replace(/[#*\n]/g, ' ').slice(0, 110) + '...';
     return `
@@ -102,7 +102,7 @@ function renderQuestoes(questoes) {
   }
 
   gridQuestoes.innerHTML = questoes.map(q => {
-    const cor = q.materias?.cor || '#7c3aed';
+    const cor = q.materias?.cor || 'var(--color-primary-500, #7c3aed)';
     const altsHtml = q.alternativas.map(alt => `
       <div class="alternativa-view ${alt.letra === q.resposta_correta ? 'correta' : ''}">
         <span class="alt-letra">${alt.letra}</span>
@@ -134,7 +134,7 @@ function renderQuestoes(questoes) {
 }
 
 function abrirModal(resumo) {
-  const cor = resumo.materias?.cor || '#7c3aed';
+  const cor = resumo.materias?.cor || 'var(--color-primary-500, #7c3aed)';
   document.getElementById('modal-tag').textContent = resumo.materias?.nome || 'Geral';
   document.getElementById('modal-tag').style.background = `${cor}22`;
   document.getElementById('modal-tag').style.color = cor;

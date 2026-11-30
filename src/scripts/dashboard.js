@@ -301,8 +301,8 @@ function atualizarRecomendacoesHoje(sessoes, diagnostico, revisoes, objetivo) {
   if (!diagnostico) {
     itens.push({
       icone: '📊',
-      corIcone: '#8b5cf6',
-      bgIcone: 'rgba(139, 92, 246, 0.15)',
+      corIcone: 'var(--color-primary-500, #8b5cf6)',
+      bgIcone: 'rgba(var(--color-primary-500-rgb, 139 92 246) / 0.15)',
       titulo: 'Diagnóstico Inicial Adaptativo',
       motivo: 'Descubra seus pontos fortes e fracos em cada matéria do vestibular.',
       tempoEstimado: '⏱️ ~15 min · 21 questões',
@@ -420,7 +420,7 @@ async function carregarMateriasEProgresso(sessoes, diagnostico) {
     if (!materias || !materias.length) {
       materias = [
         { id: '1', nome: 'Matemática', cor: '#3b82f6' },
-        { id: '2', nome: 'Física', cor: '#8b5cf6' },
+        { id: '2', nome: 'Física', cor: 'var(--color-primary-500, #8b5cf6)' },
         { id: '3', nome: 'Química', cor: '#ec4899' },
         { id: '4', nome: 'Biologia', cor: '#10b981' },
         { id: '5', nome: 'Português', cor: '#f59e0b' },
@@ -432,7 +432,7 @@ async function carregarMateriasEProgresso(sessoes, diagnostico) {
     const diagResultados = diagnostico?.resultado || diagnostico?.resultados_por_materia || {};
 
     elMateriaList.innerHTML = materias.slice(0, 7).map(m => {
-      const cor = m.cor || '#7c3aed';
+      const cor = m.cor || 'var(--color-primary-500, #7c3aed)';
       let pct = 0;
 
       // Busca no resultado do diagnóstico
@@ -1112,3 +1112,168 @@ iniciarBusca();
 iniciarMenuAvatar();
 // ── Meus Cursos em andamento (widget) ──
 import './cursos-dash-widget.js';
+
+// ════════════════════════════════════════════════════════════════
+// PERSONALIZAÇÃO DE BLOCOS DO DASHBOARD
+// ════════════════════════════════════════════════════════════════
+const LS_DASH_BLOCOS = 'vp_dash_blocos';
+
+const DASH_BLOCOS_CONFIG = [
+  {
+    id: 'gamificacao',
+    label: '⚡ Nível, XP & Meta Diária',
+    desc: 'Painel de XP, barra de nível, meta diária e desafios.',
+    seletor: 'section.dashboard-grid-duo[aria-label="Progresso de Nível, Meta Diária e Desafios"]',
+    padrao: true,
+  },
+  {
+    id: 'cursos',
+    label: '🎓 Cursos em Andamento',
+    desc: 'Cards dos preparatórios que você está estudando.',
+    seletor: '#sec-cursos-andamento',
+    padrao: true,
+  },
+  {
+    id: 'preparacao',
+    label: '📈 Índice de Preparação & Recomendados',
+    desc: 'Índice real de 0–100 e recomendações do dia.',
+    seletor: 'div.dashboard-grid-duo:has(#container-indice-preparacao)',
+    padrao: true,
+  },
+  {
+    id: 'revisoes',
+    label: '🧠 Revisões Espaçadas & Desempenho',
+    desc: 'Revisões do algoritmo SM-2 e indicadores de horas/acertos.',
+    seletor: 'div.dashboard-grid-duo:has(#rev-num-pendentes)',
+    padrao: true,
+  },
+  {
+    id: 'materias',
+    label: '🧬 Domínio por Matéria & Ranking',
+    desc: 'Barras de domínio por disciplina e ranking de alunos.',
+    seletor: 'div.dashboard-grid-duo:has(#materia-list)',
+    padrao: true,
+  },
+  {
+    id: 'evolucao',
+    label: '📅 Evolução Semanal & Atividades',
+    desc: 'Gráfico de barras da semana e histórico de atividades.',
+    seletor: 'div.dashboard-grid-duo:has(#dash-evolucao-semanal)',
+    padrao: true,
+  },
+  {
+    id: 'proximo-passo',
+    label: '🎯 Próximo Passo (Spotlight)',
+    desc: 'Destaque principal com a próxima ação recomendada.',
+    seletor: '#proximo-passo-container',
+    padrao: true,
+  },
+];
+
+function carregarPreferenciasBlocos() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(LS_DASH_BLOCOS) || '{}');
+    return raw && typeof raw === 'object' ? raw : {};
+  } catch { return {}; }
+}
+
+function salvarPreferenciasBlocos(prefs) {
+  localStorage.setItem(LS_DASH_BLOCOS, JSON.stringify(prefs));
+}
+
+function aplicarVisibilidadeBlocos(prefs) {
+  DASH_BLOCOS_CONFIG.forEach(({ id, seletor, padrao }) => {
+    const visivel = prefs[id] !== undefined ? prefs[id] : padrao;
+    // Não ocultar blocos que têm display:none gerenciado por lógica própria (ex: sec-cursos-andamento)
+    if (id === 'cursos') return; // gerenciado pelo widget
+    const el = document.querySelector(seletor);
+    if (el) el.style.display = visivel ? '' : 'none';
+  });
+}
+
+function criarToggleSwitch(id, checked, onChange) {
+  const label = document.createElement('label');
+  label.className = 'vp-switch';
+  label.setAttribute('aria-label', `Alternar bloco ${id}`);
+
+  const input = document.createElement('input');
+  input.type = 'checkbox';
+  input.checked = checked;
+  input.addEventListener('change', () => onChange(input.checked));
+
+  const track = document.createElement('span');
+  track.className = 'vp-switch-track';
+  const thumb = document.createElement('span');
+  thumb.className = 'vp-switch-thumb';
+
+  label.append(input, track, thumb);
+  return label;
+}
+
+function iniciarPersonalizacaoDash() {
+  const btnAbrir = document.getElementById('btn-personalizar-dash');
+  const btnFechar = document.getElementById('btn-fechar-personalizar');
+  const btnRestaurar = document.getElementById('btn-restaurar-dash');
+  const overlay = document.getElementById('dash-personalizar-overlay');
+  const drawer = document.getElementById('dash-personalizar-drawer');
+  const lista = document.getElementById('dash-blocos-lista');
+
+  if (!btnAbrir || !drawer || !overlay || !lista) return;
+
+  let prefs = carregarPreferenciasBlocos();
+
+  function renderizarLista() {
+    lista.innerHTML = '';
+    DASH_BLOCOS_CONFIG.forEach(({ id, label: lbl, desc }) => {
+      const visivel = prefs[id] !== undefined ? prefs[id] : true;
+      const row = document.createElement('div');
+      row.className = 'dash-toggle-row';
+
+      const labelEl = document.createElement('div');
+      labelEl.className = 'dash-toggle-label';
+      labelEl.innerHTML = `${lbl}<small>${desc}</small>`;
+
+      const toggle = criarToggleSwitch(id, visivel, (val) => {
+        prefs[id] = val;
+        salvarPreferenciasBlocos(prefs);
+        aplicarVisibilidadeBlocos(prefs);
+      });
+
+      row.append(labelEl, toggle);
+      lista.appendChild(row);
+    });
+  }
+
+  function abrirDrawer() {
+    prefs = carregarPreferenciasBlocos();
+    renderizarLista();
+    overlay.style.display = 'block';
+    drawer.style.display = 'flex';
+    document.body.style.overflow = 'hidden';
+  }
+
+  function fecharDrawer() {
+    overlay.style.display = 'none';
+    drawer.style.display = 'none';
+    document.body.style.overflow = '';
+  }
+
+  btnAbrir.addEventListener('click', abrirDrawer);
+  btnFechar.addEventListener('click', fecharDrawer);
+  overlay.addEventListener('click', fecharDrawer);
+
+  btnRestaurar.addEventListener('click', () => {
+    prefs = {};
+    salvarPreferenciasBlocos(prefs);
+    aplicarVisibilidadeBlocos(prefs);
+    renderizarLista();
+  });
+
+  // Aplica preferências salvas ao carregar
+  aplicarVisibilidadeBlocos(prefs);
+}
+
+// Inicializa personalização após DOM pronto
+document.addEventListener('DOMContentLoaded', iniciarPersonalizacaoDash);
+// Fallback se DOMContentLoaded já passou
+if (document.readyState !== 'loading') iniciarPersonalizacaoDash();

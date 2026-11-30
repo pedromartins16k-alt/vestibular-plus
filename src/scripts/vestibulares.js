@@ -1,4 +1,4 @@
-import { iniciarNotificacoes } from './notificacoes-global.js';
+﻿import { iniciarNotificacoes } from './notificacoes-global.js';
 import { iniciarBusca } from './busca-global.js';
 import { supabase } from '../lib/supabaseClient.js';
 import { exigirAutenticacao } from '../lib/authGuard.js';
@@ -386,7 +386,7 @@ function renderAulas() {
   }
 
   aulasListaEl.innerHTML = filtradas.map(a => {
-    const cor = a.materias?.cor || '#7c3aed';
+    const cor = a.materias?.cor || 'var(--color-primary-500, #7c3aed)';
     const nomeMateria = a.materias?.nome || 'Geral';
     return `
       <div class="card aula-card" data-id="${a.id}">
@@ -406,7 +406,7 @@ async function abrirAula(id) {
   const aula = aulasCache.find(a => a.id === id);
   if (!aula) return;
 
-  const cor = aula.materias?.cor || '#7c3aed';
+  const cor = aula.materias?.cor || 'var(--color-primary-500, #7c3aed)';
   document.getElementById('aula-materia-tag').textContent = aula.materias?.nome || 'Geral';
   document.getElementById('aula-materia-tag').style.background = cor + '22';
   document.getElementById('aula-materia-tag').style.color = cor;
@@ -559,7 +559,7 @@ function renderVestibularAssuntosCard(v) {
   aulasEncontradas.forEach(a => {
     const nomeMateria = a.materias?.nome || 'Geral';
     if (!porMateria[nomeMateria]) {
-      porMateria[nomeMateria] = { cor: a.materias?.cor || '#7c3aed', itens: [] };
+      porMateria[nomeMateria] = { cor: a.materias?.cor || 'var(--color-primary-500, #7c3aed)', itens: [] };
     }
     porMateria[nomeMateria].itens.push(a);
   });

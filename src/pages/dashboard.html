@@ -579,6 +579,9 @@
               <a href="./mapa-dominio.html" class="btn btn-ghost" style="font-size:0.86rem; padding:9px 18px; color:#fff; border-color:rgba(255,255,255,0.3);">
                 🧬 Mapa de Domínio
               </a>
+              <button id="btn-personalizar-dash" class="btn btn-ghost" style="font-size:0.86rem; padding:9px 18px; color:#fff; border-color:rgba(255,255,255,0.3);" title="Mostrar/ocultar blocos do Dashboard">
+                🎛️ Personalizar
+              </button>
             </div>
           </div>
 
@@ -871,6 +874,65 @@
         <!-- Injetado dinamicamente via dashboard.js -->
       </section>
     </main>
+
+    <!-- ═══════════════════════════════════════════════════════
+         DRAWER: PERSONALIZAR DASHBOARD
+    ══════════════════════════════════════════════════════════ -->
+    <div id="dash-personalizar-overlay" style="
+      display:none; position:fixed; inset:0; z-index:9000;
+      background:rgba(0,0,0,0.55); backdrop-filter:blur(3px);
+    " aria-modal="true" role="dialog" aria-label="Personalizar Dashboard"></div>
+
+    <aside id="dash-personalizar-drawer" style="
+      display:none; position:fixed; top:0; right:0; bottom:0; z-index:9001;
+      width:min(380px,95vw); background:var(--surface-primary);
+      border-left:1px solid var(--border-color);
+      box-shadow:-8px 0 32px rgba(0,0,0,0.3);
+      padding:28px 24px; overflow-y:auto;
+      flex-direction:column; gap:20px;
+      animation:slideInRight .25s ease;
+    ">
+      <style>
+        @keyframes slideInRight { from{transform:translateX(100%)} to{transform:translateX(0)} }
+        .dash-toggle-row {
+          display:flex; align-items:center; justify-content:space-between;
+          padding:12px 0; border-bottom:1px solid var(--border-color);
+          cursor:pointer; gap:10px;
+        }
+        .dash-toggle-row:last-child { border-bottom:none; }
+        .dash-toggle-label { font-size:0.9rem; font-weight:600; display:flex; align-items:center; gap:8px; }
+        .dash-toggle-label small { font-weight:400; color:var(--text-secondary); font-size:0.78rem; display:block; }
+        /* Toggle switch */
+        .vp-switch { position:relative; width:44px; height:24px; flex-shrink:0; }
+        .vp-switch input { opacity:0; width:0; height:0; }
+        .vp-switch-track {
+          position:absolute; inset:0; border-radius:12px;
+          background:var(--border-color); transition:background .2s;
+        }
+        .vp-switch input:checked + .vp-switch-track { background:var(--color-primary-500,#7c3aed); }
+        .vp-switch-thumb {
+          position:absolute; top:3px; left:3px; width:18px; height:18px;
+          border-radius:50%; background:#fff; transition:transform .2s;
+        }
+        .vp-switch input:checked ~ .vp-switch-thumb { transform:translateX(20px); }
+      </style>
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+        <h2 style="font-size:1.1rem; font-weight:800; margin:0;">🎛️ Personalizar Dashboard</h2>
+        <button id="btn-fechar-personalizar" style="
+          background:none; border:none; color:var(--text-secondary);
+          font-size:1.4rem; cursor:pointer; line-height:1; padding:4px;
+        " aria-label="Fechar">✕</button>
+      </div>
+      <p style="font-size:0.82rem; color:var(--text-secondary); margin:0 0 16px;">
+        Escolha quais blocos aparecem no seu dashboard. As preferências são salvas automaticamente.
+      </p>
+      <div id="dash-blocos-lista">
+        <!-- Gerado pelo dashboard.js -->
+      </div>
+      <button id="btn-restaurar-dash" class="btn btn-ghost" style="width:100%; margin-top:12px; font-size:0.84rem;">
+        🔄 Restaurar padrão
+      </button>
+    </aside>
   
 
   <script type="module" src="../scripts/theme.js"></script>
