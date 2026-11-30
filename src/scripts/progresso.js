@@ -39,6 +39,7 @@ async function iniciar() {
   if (!materias || !materias.length) {
     resumoEl.innerHTML = '';
     listaEl.innerHTML = `<p class="empty-state">Nenhuma matéria cadastrada ainda.</p>`;
+    await renderizarProgressoCursos();
     return;
   }
 
@@ -56,14 +57,14 @@ async function iniciar() {
   (sessoes || []).forEach(s => {
     if (!s.materia_id) return;
     if (!porMateria[s.materia_id]) {
-      porMateria[s.materia_id] = { minutos: 0, resumo: 0, questoes: 0, flashcards: 0, simulado: 0 };
+      porMateria[s.materia_id] = { minutos: 0, resumo: 0, questoes: 0, flashcards: 0, simulado: 0, curso: 0 };
     }
     porMateria[s.materia_id].minutos += s.duracao_minutos || 0;
     if (porMateria[s.materia_id][s.tipo] !== undefined) porMateria[s.materia_id][s.tipo]++;
   });
 
   listaEl.innerHTML = materias.map(m => {
-    const dados = porMateria[m.id] || { minutos: 0, resumo: 0, questoes: 0, flashcards: 0, simulado: 0 };
+    const dados = porMateria[m.id] || { minutos: 0, resumo: 0, questoes: 0, flashcards: 0, simulado: 0, curso: 0 };
     const percentual = totalMinutos > 0 ? Math.round((dados.minutos / totalMinutos) * 100) : 0;
     const horas = (dados.minutos / 60).toFixed(1).replace(/\.0$/, '');
     return `
@@ -79,40 +80,44 @@ async function iniciar() {
           <span>${dados.questoes} questõe${dados.questoes === 1 ? '' : 's'}</span>
           <span>${dados.flashcards} flashcard${dados.flashcards === 1 ? '' : 's'}</span>
           <span>${dados.simulado} simulado${dados.simulado === 1 ? '' : 's'}</span>
+          ${dados.curso > 0 ? `<span>${dados.curso} aula${dados.curso === 1 ? '' : 's'}</span>` : ''}
         </div>
       </div>
     `;
   }).join('');
 
-  if (cursosListaEl) {
-    const progCursos = await carregarCursosNuvem().catch(() => ({}));
-    const ativos = CATALOGO_CURSOS
-      .map(c => ({ curso: c, stats: calcularEstatisticasCurso(c, progCursos) }))
-      .filter(x => x.stats.iniciado || x.stats.naMinhaLista);
+  await renderizarProgressoCursos();
+}
 
-    if (ativos.length === 0) {
-      cursosListaEl.innerHTML = `
-        <div class="card progresso-item" style="text-align:center;">
-          <p style="color:var(--text-secondary);margin-bottom:12px;">Você ainda não iniciou nenhum preparatório em Meus Cursos.</p>
-          <a href="./cursos.html" class="btn btn-primary" style="font-size:0.86rem;padding:8px 18px;">🎓 Explorar Cursos</a>
+async function renderizarProgressoCursos() {
+  if (!cursosListaEl) return;
+  const progCursos = await carregarCursosNuvem().catch(() => ({}));
+  const ativos = CATALOGO_CURSOS
+    .map(c => ({ curso: c, stats: calcularEstatisticasCurso(c, progCursos) }))
+    .filter(x => x.stats.iniciado || x.stats.naMinhaLista);
+
+  if (ativos.length === 0) {
+    cursosListaEl.innerHTML = `
+      <div class="card progresso-item" style="text-align:center;">
+        <p style="color:var(--text-secondary);margin-bottom:12px;">Você ainda não iniciou nenhum preparatório em Meus Cursos.</p>
+        <a href="./cursos.html" class="btn btn-primary" style="font-size:0.86rem;padding:8px 18px;">🎓 Explorar Cursos</a>
+      </div>
+    `;
+  } else {
+    cursosListaEl.innerHTML = ativos.map(({ curso, stats }) => `
+      <a href="./cursos.html?curso=${encodeURIComponent(curso.id)}" class="card progresso-item" style="display:block;text-decoration:none;color:inherit;">
+        <div class="progresso-topo">
+          <div class="progresso-nome">${curso.emoji} ${curso.titulo}</div>
+          <div class="progresso-percentual">${stats.pct}%</div>
         </div>
-      `;
-    } else {
-      cursosListaEl.innerHTML = ativos.map(({ curso, stats }) => `
-        <a href="./cursos.html?curso=${encodeURIComponent(curso.id)}" class="card progresso-item" style="display:block;text-decoration:none;color:inherit;">
-          <div class="progresso-topo">
-            <div class="progresso-nome">${curso.emoji} ${curso.titulo}</div>
-            <div class="progresso-percentual">${stats.pct}%</div>
-          </div>
-          <div class="prog-track"><div class="prog-fill" style="width:${stats.pct}%; background:${curso.cor};"></div></div>
-          <div class="progresso-meta">
-            <span>✅ ${stats.concluidas}/${stats.totalAulas} aulas concluídas</span>
-            <span>⏱️ ${stats.tempoMinutos} min estudados</span>
-            <span>🏛️ ${curso.vestibular}</span>
-          </div>
-        </a>
-      `).join('');
-    }
+        <div class="prog-track"><div class="prog-fill" style="width:${stats.pct}%; background:${curso.cor};"></div></div>
+        <div class="progresso-meta">
+          <span>✅ ${stats.concluidas}/${stats.totalAulas} aulas concluídas</span>
+          <span>⏱️ ${stats.tempoMinutos} min estudados</span>
+          <span>🏛️ ${curso.vestibular}</span>
+        </div>
+      </a>
+    `).join('');
   }
 }
 

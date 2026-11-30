@@ -96,6 +96,14 @@ function renderizarResumo(sessoes, respostas, conquistasUsuario) {
   `;
 }
 
+function formatarDuracaoMinutos(min) {
+  const m = Math.max(0, Math.round(min || 0));
+  if (m < 60) return `${m} min`;
+  const h = Math.floor(m / 60);
+  const rest = m % 60;
+  return rest > 0 ? `${h}h ${rest}min` : `${h}h`;
+}
+
 function renderizarTipos(sessoes) {
   const totalMinutos = sessoes.reduce((soma, s) => soma + (s.duracao_minutos || 0), 0);
   const porTipo = {};
@@ -104,18 +112,22 @@ function renderizarTipos(sessoes) {
     porTipo[s.tipo] = (porTipo[s.tipo] || 0) + (s.duracao_minutos || 0);
   });
 
-  const tipos = Object.keys(NOMES_TIPO);
   if (!totalMinutos) {
     tipoListaEl.innerHTML = `<p class="empty-state">Ainda não há sessões de estudo registradas.</p>`;
     return;
   }
 
-  tipoListaEl.innerHTML = tipos.map(tipo => {
+  // Inclui todos os tipos conhecidos + eventuais tipos extras presentes no banco
+  const tiposSet = new Set([...Object.keys(NOMES_TIPO), ...Object.keys(porTipo)]);
+  const tiposOrdenados = Array.from(tiposSet).sort((a, b) => (porTipo[b] || 0) - (porTipo[a] || 0));
+
+  tipoListaEl.innerHTML = tiposOrdenados.map(tipo => {
     const minutos = porTipo[tipo] || 0;
     const percentual = totalMinutos > 0 ? Math.round((minutos / totalMinutos) * 100) : 0;
+    const label = NOMES_TIPO[tipo] || `📌 ${tipo}`;
     return `
       <div class="card tipo-item">
-        <div class="tipo-topo"><span>${NOMES_TIPO[tipo]}</span><span>${percentual}%</span></div>
+        <div class="tipo-topo"><span>${label}</span><span>${percentual}% · ${formatarDuracaoMinutos(minutos)}</span></div>
         <div class="prog-track"><div class="prog-fill" style="width:${percentual}%"></div></div>
       </div>
     `;

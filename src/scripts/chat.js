@@ -1,4 +1,4 @@
-﻿import { iniciarNotificacoes } from './notificacoes-global.js';
+import { iniciarNotificacoes } from './notificacoes-global.js';
 import { iniciarBusca } from './busca-global.js';
 import { supabase } from '../lib/supabaseClient.js';
 import { exigirAutenticacao } from '../lib/authGuard.js';

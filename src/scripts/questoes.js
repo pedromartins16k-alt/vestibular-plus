@@ -1,4 +1,4 @@
-﻿/**
+/**
  * questoes.js — Laboratório de Questões (Vestibular+)
  *
  * Sistema profissional de resolução de exercícios, feedback pedagógico,
@@ -445,6 +445,8 @@ function renderizarQuestao() {
   }
 
   const corMateria = q.materias?.cor || 'var(--color-primary-500, #7c3aed)';
+  const bgMateria = corMateria.startsWith('#') ? `${corMateria}20` : `color-mix(in srgb, ${corMateria} 14%, transparent)`;
+  const bdMateria = corMateria.startsWith('#') ? `${corMateria}40` : `color-mix(in srgb, ${corMateria} 28%, transparent)`;
   const nomeMateria = q.materias?.nome || 'Geral';
   const favoritado = favoritosSet.has(q.id);
 
@@ -473,7 +475,7 @@ function renderizarQuestao() {
     <article class="questao-card-moderno fade-up" aria-label="Questão ${sessao.indiceAtual + 1}">
       <div class="questao-topo-meta">
         <div class="meta-tags-left">
-          <span class="tag-pill" style="background:${corMateria}20; color:${corMateria}; border:1px solid ${corMateria}40;">
+          <span class="tag-pill" style="background:${bgMateria}; color:${corMateria}; border:1px solid ${bdMateria};">
             ${nomeMateria}
           </span>
           <span class="tag-pill" style="background:var(--glass-bg); border:1px solid var(--border-color); color:var(--text-secondary);">

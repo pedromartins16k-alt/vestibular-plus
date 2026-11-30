@@ -161,7 +161,8 @@ function renderResumos() {
   }
 
   grid.innerHTML = filtrados.map((r, i) => {
-    const cor = r.materias?.cor || '#7c3aed';
+    const cor = r.materias?.cor || 'var(--color-primary-500, #7c3aed)';
+    const bgCor = cor.startsWith('#') ? `${cor}22` : `color-mix(in srgb, ${cor} 15%, transparent)`;
     const nomeMateria = r.materias?.nome || 'Geral';
     const previa = r.conteudo.replace(/[#*\n]/g, ' ').slice(0, 110) + '...';
     const favoritado = favoritosSet.has(r.id);
@@ -174,7 +175,7 @@ function renderResumos() {
           ? `<span class="cadeado-badge ${infoPlano.classe}">${renderIconeCadeado(infoPlano.classe)} Exclusivo ${infoPlano.nome}</span>`
           : `<button class="favorito-btn ${favoritado ? 'ativo' : ''}" data-id="${r.id}" title="Favoritar">${favoritado ? '♥' : '♡'}</button>`
         }
-        <span class="resumo-tag" style="background:${cor}22; color:${cor};">${nomeMateria}</span>
+        <span class="resumo-tag" style="background:${bgCor}; color:${cor};">${nomeMateria}</span>
         <h3>${r.titulo}</h3>
         <p>${previa}</p>
         <div class="resumo-meta">
@@ -260,9 +261,10 @@ async function toggleFavoritoResumo(id, btnEl) {
 
 function abrirModal(resumo) {
   resumoModalAtual = resumo;
-  const cor = resumo.materias?.cor || '#7c3aed';
+  const cor = resumo.materias?.cor || 'var(--color-primary-500, #7c3aed)';
+  const bgCor = cor.startsWith('#') ? `${cor}22` : `color-mix(in srgb, ${cor} 15%, transparent)`;
   document.getElementById('modal-tag').textContent = resumo.materias?.nome || 'Geral';
-  document.getElementById('modal-tag').style.background = `${cor}22`;
+  document.getElementById('modal-tag').style.background = bgCor;
   document.getElementById('modal-tag').style.color = cor;
   document.getElementById('modal-titulo').textContent = resumo.titulo;
   document.getElementById('modal-conteudo').textContent = resumo.conteudo

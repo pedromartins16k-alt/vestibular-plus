@@ -1,4 +1,4 @@
-﻿import { iniciarNotificacoes } from './notificacoes-global.js';
+import { iniciarNotificacoes } from './notificacoes-global.js';
 import { iniciarBusca } from './busca-global.js';
 import { supabase } from '../lib/supabaseClient.js';
 import { exigirAutenticacao } from '../lib/authGuard.js';
@@ -387,10 +387,11 @@ function renderAulas() {
 
   aulasListaEl.innerHTML = filtradas.map(a => {
     const cor = a.materias?.cor || 'var(--color-primary-500, #7c3aed)';
+    const bgCor = cor.startsWith('#') ? `${cor}22` : `color-mix(in srgb, ${cor} 15%, transparent)`;
     const nomeMateria = a.materias?.nome || 'Geral';
     return `
       <div class="card aula-card" data-id="${a.id}">
-        <span class="aula-materia-tag" style="background:${cor}22; color:${cor};">${nomeMateria}</span>
+        <span class="aula-materia-tag" style="background:${bgCor}; color:${cor};">${nomeMateria}</span>
         <h4>${a.titulo}</h4>
         <p>${a.explicacao.slice(0, 80)}...</p>
       </div>
@@ -407,8 +408,9 @@ async function abrirAula(id) {
   if (!aula) return;
 
   const cor = aula.materias?.cor || 'var(--color-primary-500, #7c3aed)';
+  const bgCor = cor.startsWith('#') ? `${cor}22` : `color-mix(in srgb, ${cor} 15%, transparent)`;
   document.getElementById('aula-materia-tag').textContent = aula.materias?.nome || 'Geral';
-  document.getElementById('aula-materia-tag').style.background = cor + '22';
+  document.getElementById('aula-materia-tag').style.background = bgCor;
   document.getElementById('aula-materia-tag').style.color = cor;
   document.getElementById('aula-titulo').textContent = aula.titulo;
   document.getElementById('aula-explicacao').textContent = aula.explicacao;
