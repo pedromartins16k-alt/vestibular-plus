@@ -189,7 +189,14 @@ async function carregarContextoAluno(uid) {
         vestibularAtivo = encontrado.id;
         try { localStorage.setItem(LS_VESTIBULAR_KEY, vestibularAtivo); } catch (_) {}
         const sel = document.getElementById('tutor-vestibular-select');
-        if (sel) sel.value = vestibularAtivo;
+        // Atualiza o dropdown customizado se já estiver renderizado
+        if (sel) {
+          const currentLabel = document.getElementById('tutor-vest-current');
+          if (currentLabel) currentLabel.textContent = encontrado.label;
+          document.querySelectorAll('.tutor-vest-option').forEach(o => {
+            o.classList.toggle('active', o.dataset.value === vestibularAtivo);
+          });
+        }
       }
     }
 
@@ -207,41 +214,181 @@ async function carregarContextoAluno(uid) {
 
 // ── Seletor de vestibular no header ───────────────────────────────────────────
 function injetarSeletorVestibular() {
-  if (document.getElementById('tutor-vestibular-select')) return;
+  if (document.getElementById('tutor-vestibular-dropdown')) return;
   const container = filtroContainer?.parentElement;
   if (!container) return;
 
+  // Injeta estilos do dropdown customizado (sem select nativo)
+  if (!document.getElementById('vp-vestibular-styles')) {
+    const style = document.createElement('style');
+    style.id = 'vp-vestibular-styles';
+    style.textContent = `
+      .tutor-vestibular-wrap {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 10px;
+        font-size: 0.86rem;
+        flex-wrap: wrap;
+      }
+      .tutor-vest-label {
+        font-weight: 700;
+        color: var(--text-secondary);
+        white-space: nowrap;
+      }
+      .tutor-vest-dropdown {
+        position: relative;
+        display: inline-block;
+      }
+      .tutor-vest-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 12px;
+        background: var(--bg-card);
+        border: 1.5px solid var(--border-color);
+        border-radius: var(--radius-full, 999px);
+        color: var(--text-primary);
+        font-size: 0.86rem;
+        font-weight: 700;
+        cursor: pointer;
+        transition: border-color 0.15s, background 0.15s;
+        white-space: nowrap;
+        min-width: 110px;
+        justify-content: space-between;
+      }
+      .tutor-vest-btn:hover {
+        border-color: var(--color-primary-500, #7c3aed);
+        background: rgba(var(--color-primary-rgb), 0.06);
+      }
+      .tutor-vest-btn .vest-chevron {
+        font-size: 0.7rem;
+        opacity: 0.6;
+        transition: transform 0.2s;
+        margin-left: 2px;
+      }
+      .tutor-vest-btn.open .vest-chevron { transform: rotate(180deg); }
+      .tutor-vest-menu {
+        display: none;
+        position: absolute;
+        top: calc(100% + 6px);
+        left: 0;
+        z-index: 9999;
+        background: var(--bg-card);
+        border: 1.5px solid var(--border-color);
+        border-radius: var(--radius-lg, 14px);
+        box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+        min-width: 160px;
+        padding: 6px;
+        list-style: none;
+        margin: 0;
+      }
+      .tutor-vest-menu.open { display: block; }
+      .tutor-vest-option {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 9px 12px;
+        border-radius: var(--radius-md, 8px);
+        color: var(--text-primary);
+        font-size: 0.88rem;
+        font-weight: 500;
+        cursor: pointer;
+        transition: background 0.12s;
+        border: none;
+        background: transparent;
+        width: 100%;
+        text-align: left;
+        white-space: nowrap;
+      }
+      .tutor-vest-option:hover {
+        background: var(--bg-subtle);
+        color: var(--text-primary);
+      }
+      .tutor-vest-option.active {
+        background: rgba(var(--color-primary-rgb), 0.14);
+        color: var(--color-primary-500, #7c3aed);
+        font-weight: 700;
+      }
+      .tutor-vest-option .vest-check { opacity: 0; font-size: 0.8rem; }
+      .tutor-vest-option.active .vest-check { opacity: 1; }
+    `;
+    document.head.appendChild(style);
+  }
+
+  const vestAtualLabel = VESTIBULARES_DISPONIVEIS.find(v => v.id === vestibularAtivo)?.label || 'ENEM';
+
   const wrap = document.createElement('div');
   wrap.className = 'tutor-vestibular-wrap';
-  wrap.style.cssText = 'display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:0.86rem;color:var(--text-secondary);flex-wrap:wrap;';
 
-  const label = document.createElement('label');
-  label.htmlFor = 'tutor-vestibular-select';
-  label.textContent = '🎯 Estudando para:';
-  label.style.fontWeight = '600';
+  const labelEl = document.createElement('span');
+  labelEl.className = 'tutor-vest-label';
+  labelEl.textContent = '🎯 Estudando para:';
 
-  const select = document.createElement('select');
-  select.id = 'tutor-vestibular-select';
-  select.style.cssText = 'padding:5px 10px;border-radius:var(--radius-md);border:1.5px solid var(--border-color);background:var(--bg-subtle);color:var(--text-primary);font-size:0.86rem;cursor:pointer;';
+  const dropdownWrap = document.createElement('div');
+  dropdownWrap.className = 'tutor-vest-dropdown';
+  dropdownWrap.id = 'tutor-vestibular-dropdown';
+
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'tutor-vest-btn';
+  btn.id = 'tutor-vest-btn';
+  btn.innerHTML = `<span id="tutor-vest-current">${vestAtualLabel}</span><span class="vest-chevron">▼</span>`;
+
+  const menu = document.createElement('ul');
+  menu.className = 'tutor-vest-menu';
+  menu.id = 'tutor-vest-menu';
+  menu.setAttribute('role', 'listbox');
 
   VESTIBULARES_DISPONIVEIS.forEach(v => {
-    const opt = document.createElement('option');
-    opt.value = v.id;
-    opt.textContent = v.label;
-    if (v.id === vestibularAtivo) opt.selected = true;
-    select.appendChild(opt);
+    const li = document.createElement('li');
+    li.setAttribute('role', 'option');
+
+    const optBtn = document.createElement('button');
+    optBtn.type = 'button';
+    optBtn.className = `tutor-vest-option${v.id === vestibularAtivo ? ' active' : ''}`;
+    optBtn.dataset.value = v.id;
+    optBtn.innerHTML = `<span class="vest-check">✓</span>${v.label}`;
+
+    optBtn.addEventListener('click', () => {
+      vestibularAtivo = v.id;
+      try { localStorage.setItem(LS_VESTIBULAR_KEY, vestibularAtivo); } catch (_) {}
+      // Atualiza visual do botão
+      document.getElementById('tutor-vest-current').textContent = v.label;
+      menu.querySelectorAll('.tutor-vest-option').forEach(o => o.classList.remove('active'));
+      optBtn.classList.add('active');
+      // Fecha menu
+      menu.classList.remove('open');
+      btn.classList.remove('open');
+      atualizarIdentificacaoTutor();
+      atualizarSugestoesDinamicas();
+    });
+
+    li.appendChild(optBtn);
+    menu.appendChild(li);
   });
 
-  select.addEventListener('change', () => {
-    vestibularAtivo = select.value;
-    try { localStorage.setItem(LS_VESTIBULAR_KEY, vestibularAtivo); } catch (_) {}
-    atualizarIdentificacaoTutor();
-    atualizarSugestoesDinamicas();
+  // Abrir/fechar
+  btn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const isOpen = menu.classList.toggle('open');
+    btn.classList.toggle('open', isOpen);
   });
 
-  wrap.appendChild(label);
-  wrap.appendChild(select);
+  // Fechar ao clicar fora
+  document.addEventListener('click', () => {
+    menu.classList.remove('open');
+    btn.classList.remove('open');
+  });
+
+  dropdownWrap.appendChild(btn);
+  dropdownWrap.appendChild(menu);
+  wrap.appendChild(labelEl);
+  wrap.appendChild(dropdownWrap);
   container.insertBefore(wrap, container.firstChild);
+
+  // Atualizar ID para compatibilidade com carregarContextoAluno
+  btn.id = 'tutor-vestibular-select';
 
   atualizarSugestoesDinamicas();
 }
