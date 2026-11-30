@@ -774,10 +774,13 @@ function executarAcaoContextual(acao, textoOrigem, btn = null) {
     inputEl.value = 'Dê um exemplo prático resolvido passo a passo sobre essa explicação.';
     formEl.requestSubmit();
   } else if (acao === 'exercicio') {
-    inputEl.value = 'Crie 1 questão inédita estilo ENEM com 5 alternativas sobre esse assunto para eu resolver.';
+    const banca = VESTIBULARES_DISPONIVEIS.find(v => v.id === vestibularAtivo)?.label || vestibularAtivo;
+    inputEl.value = `Crie 1 questão inédita no estilo ${banca}, com 5 alternativas, sobre o assunto desta explicação. Mostre somente enunciado e alternativas, sem gabarito nem dica; espere minha resposta e depois corrija passo a passo.`;
     formEl.requestSubmit();
   } else if (acao === 'flashcards') {
-    integrarChatParaFlashcards(textoOrigem);
+    const banca = VESTIBULARES_DISPONIVEIS.find(v => v.id === vestibularAtivo)?.label || vestibularAtivo;
+    inputEl.value = `Crie de 5 a 10 flashcards sobre o assunto desta explicação, úteis para ${banca}. Responda somente em uma tabela Markdown com as colunas Frente e Verso, um card por linha; não inclua separadores ou conteúdo fora da tabela.`;
+    formEl.requestSubmit();
   } else if (acao === 'projeto') {
     const ultimaPergunta = [...historico].reverse().find(h => h.role === 'usuario')?.texto || '';
     integrarChatParaProjeto(textoOrigem, ultimaPergunta, btn);
@@ -870,7 +873,9 @@ function integrarChatParaFlashcards(conteudoTutor) {
     verso:  p.verso,
     materia_nome: materiaNome,
     materia_id:   materiaId,
-    assunto:      materiaNome
+    assunto:      materiaNome,
+    vestibular:   vestibularAtivo || 'enem',
+    usuario_id:   userId
   }));
 
   /* ── 2. RENDERIZA O WIDGET ── */
@@ -896,6 +901,7 @@ function integrarChatParaFlashcards(conteudoTutor) {
 
   const box = document.createElement('div');
   box.className = 'chat-flashcards-box';
+  const escaparHtmlCard = valor => String(valor ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   box.innerHTML = `
     <div class="cfc-header">
       <div class="cfc-badge-tema">
@@ -909,12 +915,12 @@ function integrarChatParaFlashcards(conteudoTutor) {
     </div>
     <div class="cfc-card-stage">
       <div class="cfc-pergunta-label">PERGUNTA</div>
-      <div class="cfc-pergunta-texto">${cards[0].frente}</div>
+      <div class="cfc-pergunta-texto">${escaparHtmlCard(cards[0].frente)}</div>
       <button type="button" class="cfc-btn-revelar">👁 Revelar resposta</button>
       <div class="cfc-resposta-wrap">
         <div class="cfc-resposta-inner">
           <div class="cfc-resposta-label">RESPOSTA</div>
-          <div class="cfc-resposta-texto">${cards[0].verso}</div>
+          <div class="cfc-resposta-texto">${escaparHtmlCard(cards[0].verso)}</div>
         </div>
       </div>
     </div>
@@ -1386,6 +1392,7 @@ function integrarChatParaProjeto(conteudoTutor, mensagemUsuario = '', botaoEleme
     titulo: info.titulo,
     objetivo: info.objetivo,
     materia: info.materia,
+    vestibular: vestibularAtivo || 'enem',
     descricao: info.descricao,
     meta: info.meta,
     prazo: info.prazo,

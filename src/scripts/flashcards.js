@@ -292,8 +292,13 @@ async function processarFlashcardsPendentes() {
   try {
     const pendentesRaw = localStorage.getItem('novos_flashcards_pendentes');
     if (!pendentesRaw) return;
-    const novosCards = JSON.parse(pendentesRaw);
-    if (!Array.isArray(novosCards) || !novosCards.length) return;
+    const filaPendentes = JSON.parse(pendentesRaw);
+    if (!Array.isArray(filaPendentes) || !filaPendentes.length) return;
+
+    // Importa apenas os cards da conta autenticada. Pendências antigas sem dono e de outras contas ficam preservadas.
+    const novosCards = filaPendentes.filter(c => c && c.usuario_id === userId);
+    if (!novosCards.length) return;
+    const outrasPendencias = filaPendentes.filter(c => !c || c.usuario_id !== userId);
 
     const cardsParaAdicionar = novosCards.map((c, idx) => ({
       id: `local_${Date.now()}_${idx}`,
@@ -301,6 +306,7 @@ async function processarFlashcardsPendentes() {
       verso: c.verso || 'Resposta',
       materia_id: c.materia_id || 'geral',
       assunto: c.assunto || 'Revisão IA',
+      vestibular: c.vestibular || null,
       materias: {
         nome: c.materia_nome || 'Geral',
         cor: c.materia_cor || 'var(--color-primary-500, #7c3aed)',
@@ -311,7 +317,8 @@ async function processarFlashcardsPendentes() {
     const atuaisLocais = lerCardsLocais();
     salvarCardsLocais([...cardsParaAdicionar, ...atuaisLocais]);
     todosFlashcards.unshift(...cardsParaAdicionar);
-    localStorage.removeItem('novos_flashcards_pendentes');
+    if (outrasPendencias.length) localStorage.setItem('novos_flashcards_pendentes', JSON.stringify(outrasPendencias));
+    else localStorage.removeItem('novos_flashcards_pendentes');
 
     const aviso = document.createElement('div');
     aviso.style.cssText = `
@@ -585,6 +592,7 @@ function jaLembrado(card) {
 
 function correspondeVestibular(card) {
   if (vestibularAtivo === 'todos') return true;
+  if (card.vestibular) return String(card.vestibular).toLowerCase() === vestibularAtivo;
   const texto = `${card.assunto || ''} ${card.frente || ''} ${card.verso || ''}`.toLowerCase();
   return texto.includes(vestibularAtivo);
 }
