@@ -128,7 +128,7 @@ async function carregarMateriaisAcervo(vestibular?: string, materia?: string, te
       const limiteGeral = materiaGeral ? 100 : 12;
       const [resumosGerais, questoesGerais] = await Promise.all([
         get(`resumos?select=id,materia_id,titulo,conteudo,fonte&order=criado_em.desc&limit=${limiteGeral}${filtroMateria}`),
-        get(`questoes?select=id,materia_id,enunciado,alternativas,resposta_correta,comentario,fonte,ano&order=id.asc&limit=${materiaGeral ? 150 : 8}${filtroMateria}`),
+        get(`questoes?select=id,materia_id,enunciado,alternativas,resposta_correta,comentario,fonte,ano&order=id.asc&limit=${materiaGeral ? 500 : 8}${filtroMateria}`),
       ]);
       const idsResumoExistentes = new Set(resumos.map((x: any) => x.id));
       const idsQuestaoExistentes = new Set(questoes.map((x: any) => x.id));
