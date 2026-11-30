@@ -774,10 +774,13 @@ function executarAcaoContextual(acao, textoOrigem, btn = null) {
     inputEl.value = 'Dê um exemplo prático resolvido passo a passo sobre essa explicação.';
     formEl.requestSubmit();
   } else if (acao === 'exercicio') {
-    inputEl.value = 'Crie 1 questão inédita estilo ENEM com 5 alternativas sobre esse assunto para eu resolver.';
+    const banca = VESTIBULARES_DISPONIVEIS.find(v => v.id === vestibularAtivo)?.label || vestibularAtivo;
+    inputEl.value = `Crie 1 questão inédita no estilo ${banca}, com 5 alternativas, sobre o assunto desta explicação. Mostre somente enunciado e alternativas, sem gabarito nem dica; espere minha resposta e depois corrija passo a passo.`;
     formEl.requestSubmit();
   } else if (acao === 'flashcards') {
-    integrarChatParaFlashcards(textoOrigem);
+    const banca = VESTIBULARES_DISPONIVEIS.find(v => v.id === vestibularAtivo)?.label || vestibularAtivo;
+    inputEl.value = `Crie de 5 a 10 flashcards sobre o assunto desta explicação, úteis para ${banca}. Responda somente em uma tabela Markdown com as colunas Frente e Verso, um card por linha; não inclua separadores ou conteúdo fora da tabela.`;
+    formEl.requestSubmit();
   } else if (acao === 'projeto') {
     const ultimaPergunta = [...historico].reverse().find(h => h.role === 'usuario')?.texto || '';
     integrarChatParaProjeto(textoOrigem, ultimaPergunta, btn);
@@ -1389,6 +1392,7 @@ function integrarChatParaProjeto(conteudoTutor, mensagemUsuario = '', botaoEleme
     titulo: info.titulo,
     objetivo: info.objetivo,
     materia: info.materia,
+    vestibular: vestibularAtivo || 'enem',
     descricao: info.descricao,
     meta: info.meta,
     prazo: info.prazo,
