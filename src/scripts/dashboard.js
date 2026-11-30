@@ -614,7 +614,7 @@ function atualizarProximoPasso(sessoes, diagnostico, revisoes, objetivo) {
   if (!diagnostico) {
     container.innerHTML = `
       <div style="flex:1; min-width:280px;">
-        <div style="font-size:0.75rem; font-weight:800; text-transform:uppercase; letter-spacing:0.08em; color:#8b5cf6; margin-bottom:4px;">
+        <div style="font-size:0.75rem; font-weight:800; text-transform:uppercase; letter-spacing:0.08em; color:var(--color-primary-400); margin-bottom:4px;">
           🧠 DIAGNÓSTICO PENDENTE
         </div>
         <h3 style="font-size:1.15rem; font-weight:800; color:var(--text-primary); margin:0 0 4px;">

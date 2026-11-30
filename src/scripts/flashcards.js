@@ -187,8 +187,8 @@ async function processarFlashcardsPendentes() {
       position: fixed;
       bottom: 24px;
       right: 24px;
-      background: linear-gradient(135deg, #7c3aed, #3b82f6);
-      color: #fff;
+      background: var(--gradient-primary);
+      color: var(--text-on-primary, #fff);
       padding: 12px 20px;
       border-radius: 12px;
       font-weight: 600;

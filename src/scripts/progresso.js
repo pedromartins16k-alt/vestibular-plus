@@ -1,10 +1,11 @@
 import { supabase } from '../lib/supabaseClient.js';
 import { exigirAutenticacao } from '../lib/authGuard.js';
-
 import { getCache, setCache } from '../lib/cache.js';
+import { CATALOGO_CURSOS, carregarCursosNuvem, calcularEstatisticasCurso } from '../data/cursos-catalogo.js';
 
 const resumoEl = document.getElementById('progresso-resumo');
 const listaEl = document.getElementById('progresso-lista');
+const cursosListaEl = document.getElementById('progresso-cursos-lista');
 
 async function iniciar() {
   const session = await exigirAutenticacao();
@@ -82,6 +83,37 @@ async function iniciar() {
       </div>
     `;
   }).join('');
+
+  if (cursosListaEl) {
+    const progCursos = await carregarCursosNuvem().catch(() => ({}));
+    const ativos = CATALOGO_CURSOS
+      .map(c => ({ curso: c, stats: calcularEstatisticasCurso(c, progCursos) }))
+      .filter(x => x.stats.iniciado || x.stats.naMinhaLista);
+
+    if (ativos.length === 0) {
+      cursosListaEl.innerHTML = `
+        <div class="card progresso-item" style="text-align:center;">
+          <p style="color:var(--text-secondary);margin-bottom:12px;">Você ainda não iniciou nenhum preparatório em Meus Cursos.</p>
+          <a href="./cursos.html" class="btn btn-primary" style="font-size:0.86rem;padding:8px 18px;">🎓 Explorar Cursos</a>
+        </div>
+      `;
+    } else {
+      cursosListaEl.innerHTML = ativos.map(({ curso, stats }) => `
+        <a href="./cursos.html?curso=${encodeURIComponent(curso.id)}" class="card progresso-item" style="display:block;text-decoration:none;color:inherit;">
+          <div class="progresso-topo">
+            <div class="progresso-nome">${curso.emoji} ${curso.titulo}</div>
+            <div class="progresso-percentual">${stats.pct}%</div>
+          </div>
+          <div class="prog-track"><div class="prog-fill" style="width:${stats.pct}%; background:${curso.cor};"></div></div>
+          <div class="progresso-meta">
+            <span>✅ ${stats.concluidas}/${stats.totalAulas} aulas concluídas</span>
+            <span>⏱️ ${stats.tempoMinutos} min estudados</span>
+            <span>🏛️ ${curso.vestibular}</span>
+          </div>
+        </a>
+      `).join('');
+    }
+  }
 }
 
 iniciar();

@@ -9,10 +9,13 @@ const conquistaGridEl = document.getElementById('conquista-grid');
 const metaListaEl = document.getElementById('meta-lista');
 
 const NOMES_TIPO = {
+  curso: '🎓 Meus Cursos',
   resumo: '📚 Resumos',
   questoes: '✅ Questões',
   flashcards: '🧠 Flashcards',
   simulado: '⏱️ Simulados',
+  redacao: '✍️ Redação',
+  diagnostico: '🧪 Diagnóstico',
 };
 
 // Mesmo mapa usado em metas.js — precisa bater certinho pra combinar
