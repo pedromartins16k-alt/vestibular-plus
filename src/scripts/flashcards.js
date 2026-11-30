@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabaseClient.js';
 import { exigirAutenticacao } from '../lib/authGuard.js';
 import { verificarConquistas } from './conquistas.js';
 import { hasFeature } from '../lib/permissions.js';
+import { CATALOGO_CURSOS, carregarProgressoCursos } from '../data/cursos-catalogo.js';
 
 const studyArea = document.getElementById('study-area');
 const filtroContainer = document.getElementById('filtro-materias');
@@ -13,14 +14,22 @@ const statsBar = document.getElementById('stats-bar');
 const progressoTrack = document.querySelector('.progresso-track');
 const statRestantes = document.getElementById('stat-restantes');
 const statRevisados = document.getElementById('stat-revisados');
+const statEsquecidosEl = document.getElementById('stat-esquecidos');
 const progressoFill = document.getElementById('progresso-fill');
+const vestBar = document.getElementById('fc-vest-bar');
+const headerActions = document.getElementById('fc-header-actions');
+const sugestoesBox = document.getElementById('fc-sugestoes-box');
+const sugestoesGrid = document.getElementById('fc-sugestoes-grid');
 
-const INTERVALOS_DIAS = [1, 1, 3, 7, 15, 30];
+// Programação inicial de repetição espaçada: 1, 3, 7, 15 e 30 dias
+const INTERVALOS_DIAS = [1, 3, 7, 15, 30];
 
 let userId = null;
 let todosFlashcards = [];
+let materiasLista = [];
 let materiaAtiva = 'todas';
 let assuntoAtivo = 'todos';
+let vestibularAtivo = 'todos';
 let modoAtivo = 'revisar';
 let fila = [];
 let totalSessao = 0;
@@ -28,6 +37,14 @@ let cardAtual = null;
 let virado = false;
 let revisadosHoje = 0;
 let ultimoCardContadoId = null;
+
+function escHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
 
 function renderIconeCadeadoBasic() {
   return `
@@ -50,6 +67,9 @@ function renderBloqueado() {
   if (statsBar) statsBar.style.display = 'none';
   if (progressoTrack) progressoTrack.style.display = 'none';
   if (modoTabsContainer) modoTabsContainer.style.display = 'none';
+  if (vestBar) vestBar.style.display = 'none';
+  if (headerActions) headerActions.style.display = 'none';
+  if (sugestoesBox) sugestoesBox.style.display = 'none';
 
   studyArea.innerHTML = `
     <div class="card fade-up" style="max-width:520px; width:100%; text-align:center; padding:40px 24px; border:1px solid rgba(56,189,248,.4); box-shadow:0 12px 35px rgba(0,0,0,.4);">
@@ -106,6 +126,104 @@ async function buscarAcessoFlashcards() {
   return hasFeature('flashcards', ordem);
 }
 
+// ── Persistência local para cards manuais/IA e histórico de revisões ──────────
+function lerCardsLocais() {
+  try {
+    const raw = localStorage.getItem(`vp_fc_manuais_${userId}`);
+    const arr = raw ? JSON.parse(raw) : [];
+    return Array.isArray(arr) ? arr : [];
+  } catch (_) {
+    return [];
+  }
+}
+
+function salvarCardsLocais(lista) {
+  try {
+    localStorage.setItem(`vp_fc_manuais_${userId}`, JSON.stringify(lista));
+  } catch (_) {}
+}
+
+function lerProgressoLocalCards() {
+  try {
+    const raw = localStorage.getItem(`vp_fc_local_prog_${userId}`);
+    const obj = raw ? JSON.parse(raw) : {};
+    return obj && typeof obj === 'object' ? obj : {};
+  } catch (_) {
+    return {};
+  }
+}
+
+function salvarProgressoLocalCard(cardId, prog) {
+  try {
+    const atual = lerProgressoLocalCards();
+    atual[cardId] = prog;
+    localStorage.setItem(`vp_fc_local_prog_${userId}`, JSON.stringify(atual));
+  } catch (_) {}
+}
+
+function lerEsquecidosSet() {
+  try {
+    const raw = localStorage.getItem(`vp_fc_esquecidos_${userId}`);
+    const arr = raw ? JSON.parse(raw) : [];
+    return new Set(Array.isArray(arr) ? arr : []);
+  } catch (_) {
+    return new Set();
+  }
+}
+
+function marcarEsquecidoLocal(cardId, esquecido) {
+  try {
+    const set = lerEsquecidosSet();
+    if (esquecido) set.add(String(cardId));
+    else set.delete(String(cardId));
+    localStorage.setItem(`vp_fc_esquecidos_${userId}`, JSON.stringify([...set]));
+  } catch (_) {}
+}
+
+function lerHistoricoRevisoes() {
+  try {
+    const raw = localStorage.getItem(`vp_fc_historico_${userId}`);
+    const arr = raw ? JSON.parse(raw) : [];
+    return Array.isArray(arr) ? arr : [];
+  } catch (_) {
+    return [];
+  }
+}
+
+function registrarHistoricoRevisao(card, qualidade, dias) {
+  try {
+    const hist = lerHistoricoRevisoes();
+    hist.unshift({
+      cardId: card.id,
+      frente: String(card.frente || '').slice(0, 90),
+      materia: card.materias?.nome || 'Geral',
+      qualidade,
+      dias,
+      em: new Date().toISOString(),
+    });
+    localStorage.setItem(`vp_fc_historico_${userId}`, JSON.stringify(hist.slice(0, 100)));
+  } catch (_) {}
+}
+
+// ── Cálculo de Repetição Espaçada (1, 3, 7, 15, 30 dias) ──────────────────────
+function calcularProximoPasso(nivelAtual, qualidade) {
+  let novoNivel = nivelAtual;
+  if (qualidade === 'errei') {
+    novoNivel = 0;
+  } else if (qualidade === 'dificil') {
+    novoNivel = Math.min(Math.max(0, nivelAtual), 1);
+  } else if (qualidade === 'medio') {
+    novoNivel = Math.min(nivelAtual + 1, INTERVALOS_DIAS.length - 1);
+  } else if (qualidade === 'facil') {
+    novoNivel = Math.min(nivelAtual + 2, INTERVALOS_DIAS.length - 1);
+  }
+  return {
+    novoNivel,
+    dias: INTERVALOS_DIAS[novoNivel],
+  };
+}
+
+// ── Inicialização ─────────────────────────────────────────────────────────────
 async function iniciar() {
   const session = await exigirAutenticacao();
   if (!session) return;
@@ -117,25 +235,38 @@ async function iniciar() {
     return;
   }
 
+  if (vestBar) vestBar.style.display = 'flex';
+  if (headerActions) headerActions.style.display = 'flex';
+
   const [resMaterias, resFlashcards, resProgresso] = await Promise.all([
     supabase.from('materias').select('id, nome, cor').order('ordem'),
     supabase.from('flashcards').select('id, frente, verso, materia_id, assunto, materias(nome, cor)'),
     supabase.from('flashcards_progresso').select('flashcard_id, nivel_memorizacao, proxima_revisao').eq('user_id', userId),
   ]);
 
-  const materias = resMaterias.data || [];
+  materiasLista = resMaterias.data || [];
   const flashcards = resFlashcards.data || [];
   const progresso = resProgresso.data || [];
 
   const progressoPorCard = {};
   progresso.forEach(p => { progressoPorCard[p.flashcard_id] = p; });
+  const progressoLocal = lerProgressoLocalCards();
 
   todosFlashcards = flashcards.map(c => ({
     ...c,
-    progresso: progressoPorCard[c.id] || null,
+    progresso: progressoPorCard[c.id] || progressoLocal[c.id] || null,
   }));
 
-  // Restaura contador de revisados hoje do cache/sessão persistida
+  // Carrega flashcards manuais / salvos localmente
+  const locais = lerCardsLocais();
+  locais.forEach(c => {
+    todosFlashcards.unshift({
+      ...c,
+      progresso: progressoLocal[c.id] || c.progresso || null,
+    });
+  });
+
+  // Restaura contador de revisados hoje
   try {
     const hojeKey = new Date().toISOString().slice(0, 10);
     const revStorageKey = `vestibular_fc_rev_${userId}_${hojeKey}`;
@@ -148,10 +279,13 @@ async function iniciar() {
   // Ingestão de flashcards pendentes gerados pelo Chat com IA
   await processarFlashcardsPendentes();
 
-  renderFiltros(materias || []);
+  renderFiltros(materiasLista);
+  configurarModalNovoCard(materiasLista);
+  configurarFiltroVestibular();
   renderModos();
   montarFila();
   mostrarProximoCard();
+  carregarSugestoesAutomaticas();
 }
 
 async function processarFlashcardsPendentes() {
@@ -161,7 +295,6 @@ async function processarFlashcardsPendentes() {
     const novosCards = JSON.parse(pendentesRaw);
     if (!Array.isArray(novosCards) || !novosCards.length) return;
 
-    // Converte os novos cards para o formato local
     const cardsParaAdicionar = novosCards.map((c, idx) => ({
       id: `local_${Date.now()}_${idx}`,
       frente: c.frente || 'Pergunta',
@@ -170,37 +303,25 @@ async function processarFlashcardsPendentes() {
       assunto: c.assunto || 'Revisão IA',
       materias: {
         nome: c.materia_nome || 'Geral',
-        cor: c.materia_cor || 'var(--color-primary-500, #7c3aed)'
+        cor: c.materia_cor || 'var(--color-primary-500, #7c3aed)',
       },
-      progresso: null
+      progresso: null,
     }));
 
-    // Injeta na lista de flashcards
+    const atuaisLocais = lerCardsLocais();
+    salvarCardsLocais([...cardsParaAdicionar, ...atuaisLocais]);
     todosFlashcards.unshift(...cardsParaAdicionar);
-
-    // Limpa a fila pendente
     localStorage.removeItem('novos_flashcards_pendentes');
 
-    // Exibe notificação visual
     const aviso = document.createElement('div');
     aviso.style.cssText = `
-      position: fixed;
-      bottom: 24px;
-      right: 24px;
-      background: var(--gradient-primary);
-      color: var(--text-on-primary, #fff);
-      padding: 12px 20px;
-      border-radius: 12px;
-      font-weight: 600;
-      box-shadow: 0 10px 25px rgba(0,0,0,0.3);
-      z-index: 10000;
-      font-size: 0.9rem;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      animation: fadeIn 0.3s ease;
+      position: fixed; bottom: 24px; right: 24px;
+      background: var(--gradient-primary); color: var(--text-on-primary, #fff);
+      padding: 12px 20px; border-radius: 12px; font-weight: 600;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.3); z-index: 10000;
+      font-size: 0.9rem; display: flex; align-items: center; gap: 8px;
     `;
-    aviso.innerHTML = `✨ ${cardsParaAdicionar.length} novos flashcards importados do Chat IA!`;
+    aviso.innerHTML = `✨ ${cardsParaAdicionar.length} novos flashcards salvos do Tutor IA!`;
     document.body.appendChild(aviso);
     setTimeout(() => {
       aviso.style.opacity = '0';
@@ -212,12 +333,178 @@ async function processarFlashcardsPendentes() {
   }
 }
 
+// ── Modal de Criação Manual ───────────────────────────────────────────────────
+function configurarModalNovoCard(materias) {
+  const overlay = document.getElementById('fc-modal-overlay');
+  const btnAbrir = document.getElementById('btn-abrir-novo-card');
+  const btnCancelar = document.getElementById('btn-cancelar-novo-card');
+  const form = document.getElementById('fc-form-novo');
+  const selectMat = document.getElementById('fc-novo-materia');
+  if (!overlay || !btnAbrir || !form || !selectMat) return;
+
+  selectMat.innerHTML = '<option value="geral" data-nome="Geral" data-cor="#7c3aed">Geral</option>';
+  materias.forEach(m => {
+    const opt = document.createElement('option');
+    opt.value = m.id;
+    opt.textContent = m.nome;
+    opt.dataset.nome = m.nome;
+    opt.dataset.cor = m.cor || '#7c3aed';
+    selectMat.appendChild(opt);
+  });
+
+  const fechar = () => overlay.classList.remove('open');
+  btnAbrir.addEventListener('click', () => overlay.classList.add('open'));
+  btnCancelar?.addEventListener('click', fechar);
+  overlay.addEventListener('click', (e) => { if (e.target === overlay) fechar(); });
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const opt = selectMat.selectedOptions?.[0];
+    const frente = document.getElementById('fc-novo-frente').value.trim();
+    const verso = document.getElementById('fc-novo-verso').value.trim();
+    const assunto = document.getElementById('fc-novo-assunto').value.trim() || 'Revisão Manual';
+    if (!frente || !verso) return;
+
+    const novoCard = {
+      id: `local_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      frente,
+      verso,
+      materia_id: selectMat.value || 'geral',
+      assunto,
+      materias: {
+        nome: opt?.dataset?.nome || 'Geral',
+        cor: opt?.dataset?.cor || 'var(--color-primary-500, #7c3aed)',
+      },
+      progresso: null,
+    };
+
+    const locais = lerCardsLocais();
+    locais.unshift(novoCard);
+    salvarCardsLocais(locais);
+    todosFlashcards.unshift(novoCard);
+
+    form.reset();
+    fechar();
+    renderAssuntos();
+    montarFila();
+    mostrarProximoCard();
+  });
+}
+
+// ── Sugestões Automáticas (sessoes_estudo + cursos + esquecidos) ──────────────
+async function carregarSugestoesAutomaticas() {
+  if (!sugestoesBox || !sugestoesGrid) return;
+  const acoes = [];
+
+  // 1. Conteúdos esquecidos / vencidos
+  const esquecidosCount = todosFlashcards.filter(ehEsquecido).length;
+  if (esquecidosCount > 0) {
+    acoes.push({
+      label: `⚠️ Revisar ${esquecidosCount} conteúdo(s) esquecido(s)`,
+      onClick: () => {
+        ativarModo('esquecidos');
+      },
+    });
+  }
+
+  // 2. Matéria com mais erros recentes em sessoes_estudo
+  try {
+    const { data: sessoes } = await supabase
+      .from('sessoes_estudo')
+      .select('materia_id, acertou')
+      .eq('user_id', userId)
+      .not('materia_id', 'is', null)
+      .order('criado_em', { ascending: false })
+      .limit(60);
+
+    const mapa = {};
+    (sessoes || []).forEach(s => {
+      if (!s.materia_id || typeof s.acertou !== 'boolean') return;
+      if (!mapa[s.materia_id]) mapa[s.materia_id] = { acertos: 0, total: 0 };
+      mapa[s.materia_id].total++;
+      if (s.acertou) mapa[s.materia_id].acertos++;
+    });
+
+    const fraca = Object.entries(mapa)
+      .filter(([, v]) => v.total >= 3 && (v.acertos / v.total) < 0.7)
+      .sort((a, b) => (a[1].acertos / a[1].total) - (b[1].acertos / b[1].total))[0];
+
+    if (fraca) {
+      const mat = materiasLista.find(m => m.id === fraca[0]);
+      if (mat) {
+        acoes.push({
+          label: `⚡ Reforçar ${mat.nome}`,
+          onClick: () => {
+            const chip = filtroContainer.querySelector(`[data-materia="${mat.id}"]`);
+            if (chip) chip.click();
+          },
+        });
+      }
+    }
+  } catch (_) {}
+
+  // 3. Curso em andamento (sugere gerar flashcards da disciplina estudada)
+  try {
+    const prog = carregarProgressoCursos();
+    const cursoAtivo = CATALOGO_CURSOS.find(c => Object.keys(prog[c.id]?.aulas || {}).length > 0);
+    if (cursoAtivo) {
+      acoes.push({
+        label: `✨ Gerar flashcards de ${cursoAtivo.vestibular || 'seu curso'} no Tutor IA`,
+        href: `./chat.html`,
+      });
+    }
+  } catch (_) {}
+
+  if (!acoes.length) {
+    sugestoesBox.style.display = 'none';
+    return;
+  }
+
+  sugestoesGrid.innerHTML = '';
+  acoes.forEach(a => {
+    if (a.href) {
+      const link = document.createElement('a');
+      link.className = 'fc-sug-pill';
+      link.href = a.href;
+      link.textContent = a.label;
+      sugestoesGrid.appendChild(link);
+    } else {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'fc-sug-pill';
+      btn.textContent = a.label;
+      btn.addEventListener('click', a.onClick);
+      sugestoesGrid.appendChild(btn);
+    }
+  });
+  sugestoesBox.style.display = 'block';
+}
+
+// ── Filtros e Modos ───────────────────────────────────────────────────────────
+function ativarModo(modo) {
+  modoAtivo = modo;
+  modoTabsContainer?.querySelectorAll('.modo-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.modo === modo);
+  });
+  montarFila();
+  mostrarProximoCard();
+}
+
 function renderModos() {
   modoTabsContainer.querySelectorAll('.modo-btn').forEach(btn => {
     btn.addEventListener('click', () => {
-      modoTabsContainer.querySelectorAll('.modo-btn').forEach(b => b.classList.remove('active'));
+      ativarModo(btn.dataset.modo);
+    });
+  });
+}
+
+function configurarFiltroVestibular() {
+  if (!vestBar) return;
+  vestBar.querySelectorAll('.fc-vest-chip').forEach(btn => {
+    btn.addEventListener('click', () => {
+      vestBar.querySelectorAll('.fc-vest-chip').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
-      modoAtivo = btn.dataset.modo;
+      vestibularAtivo = btn.dataset.vest || 'todos';
       montarFila();
       mostrarProximoCard();
     });
@@ -226,7 +513,7 @@ function renderModos() {
 
 function renderFiltros(materias) {
   const chipsHtml = materias.map(m => `
-    <div class="chip" data-materia="${m.id}" style="--cor:${m.cor}">${m.nome}</div>
+    <div class="chip" data-materia="${m.id}" style="--cor:${m.cor}">${escHtml(m.nome)}</div>
   `).join('');
   filtroContainer.innerHTML = `<div class="chip active" data-materia="todas">Todas</div>${chipsHtml}`;
 
@@ -263,7 +550,7 @@ function renderAssuntos() {
   }
 
   const chipsHtml = assuntosDaMateria.map(a => `
-    <div class="chip-sub" data-assunto="${a}">${a}</div>
+    <div class="chip-sub" data-assunto="${escHtml(a)}">${escHtml(a)}</div>
   `).join('');
   assuntoContainer.innerHTML = `<div class="chip-sub active" data-assunto="todos">Todos os assuntos</div>${chipsHtml}`;
   assuntoContainer.style.display = 'flex';
@@ -284,22 +571,45 @@ function estaPendente(card) {
   return new Date(card.progresso.proxima_revisao) <= new Date();
 }
 
+function ehEsquecido(card) {
+  const esquecidos = lerEsquecidosSet();
+  if (esquecidos.has(String(card.id))) return true;
+  if (!card.progresso?.proxima_revisao) return false;
+  const atrasoMs = Date.now() - new Date(card.progresso.proxima_revisao).getTime();
+  return atrasoMs >= 3 * 24 * 60 * 60 * 1000; // vencido há 3+ dias
+}
+
 function jaLembrado(card) {
   return card.progresso && card.progresso.nivel_memorizacao > 0;
 }
 
-function montarFila() {
+function correspondeVestibular(card) {
+  if (vestibularAtivo === 'todos') return true;
+  const texto = `${card.assunto || ''} ${card.frente || ''} ${card.verso || ''}`.toLowerCase();
+  return texto.includes(vestibularAtivo);
+}
+
+function baseAtual() {
   let base = materiaAtiva === 'todas'
     ? todosFlashcards
     : todosFlashcards.filter(c => c.materia_id === materiaAtiva);
-
   if (assuntoAtivo !== 'todos') {
     base = base.filter(c => c.assunto === assuntoAtivo);
   }
+  return base.filter(correspondeVestibular);
+}
 
-  fila = modoAtivo === 'sei'
-    ? base.filter(jaLembrado)
-    : base.filter(estaPendente);
+function montarFila() {
+  const base = baseAtual();
+  if (modoAtivo === 'sei') {
+    fila = base.filter(jaLembrado);
+  } else if (modoAtivo === 'esquecidos') {
+    fila = base.filter(ehEsquecido);
+  } else if (modoAtivo === 'historico') {
+    fila = [];
+  } else {
+    fila = base.filter(estaPendente);
+  }
 
   totalSessao = fila.length;
   atualizarStats();
@@ -308,21 +618,61 @@ function montarFila() {
 function atualizarStats() {
   statRestantes.textContent = fila.length;
   statRevisados.textContent = revisadosHoje;
+  if (statEsquecidosEl) {
+    statEsquecidosEl.textContent = String(todosFlashcards.filter(ehEsquecido).length);
+  }
 
   const progresso = totalSessao > 0 ? ((totalSessao - fila.length) / totalSessao) * 100 : 0;
   progressoFill.style.width = `${progresso}%`;
 }
 
-function baseAtual() {
-  let base = materiaAtiva === 'todas' ? todosFlashcards : todosFlashcards.filter(c => c.materia_id === materiaAtiva);
-  if (assuntoAtivo !== 'todos') {
-    base = base.filter(c => c.assunto === assuntoAtivo);
+function renderHistoricoTab() {
+  const hist = lerHistoricoRevisoes();
+  if (!hist.length) {
+    studyArea.innerHTML = `
+      <div class="empty-state">
+        📋 Você ainda não registrou revisões nesta conta.<br>
+        Revise alguns flashcards e acompanhe seu histórico aqui!
+      </div>
+    `;
+    return;
   }
-  return base;
+
+  const badges = {
+    errei: { txt: '😵 Não lembrei', bg: 'rgba(239,68,68,0.16)', cor: '#ef4444' },
+    dificil: { txt: '😓 Difícil', bg: 'rgba(245,158,11,0.16)', cor: '#f59e0b' },
+    medio: { txt: '🙂 Médio', bg: 'rgba(56,189,248,0.16)', cor: '#38bdf8' },
+    facil: { txt: '⚡ Fácil', bg: 'rgba(34,197,94,0.16)', cor: '#22c55e' },
+  };
+
+  studyArea.innerHTML = `
+    <div class="fc-hist-list">
+      ${hist.slice(0, 40).map(item => {
+        const b = badges[item.qualidade] || badges.medio;
+        const dt = new Date(item.em);
+        const hora = dt.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })
+          + ' ' + dt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+        return `
+          <div class="fc-hist-card">
+            <div>
+              <div class="fc-hist-card-title">${escHtml(item.frente)}</div>
+              <div class="fc-hist-card-meta">${escHtml(item.materia)} · próx. revisão em ${item.dias}d · ${hora}</div>
+            </div>
+            <span class="fc-hist-badge" style="background:${b.bg}; color:${b.cor};">${b.txt}</span>
+          </div>
+        `;
+      }).join('')}
+    </div>
+  `;
 }
 
 async function mostrarProximoCard() {
   virado = false;
+
+  if (modoAtivo === 'historico') {
+    renderHistoricoTab();
+    return;
+  }
 
   if (!fila.length) {
     cardAtual = null;
@@ -331,7 +681,17 @@ async function mostrarProximoCard() {
       studyArea.innerHTML = `
         <div class="empty-state">
           Você ainda não tem flashcards marcados como "lembrei" por aqui.<br>
-          Estuda um pouco na aba "Para revisar" primeiro 🙂
+          Estude um pouco na aba "Para revisar" primeiro 🙂
+        </div>
+      `;
+      return;
+    }
+
+    if (modoAtivo === 'esquecidos') {
+      studyArea.innerHTML = `
+        <div class="empty-state">
+          🌟 Nenhum conteúdo esquecido pendente!<br>
+          Continue mantendo suas revisões em dia.
         </div>
       `;
       return;
@@ -340,7 +700,7 @@ async function mostrarProximoCard() {
     studyArea.innerHTML = `
       <div class="empty-state">
         🎉 Você revisou todos os flashcards por aqui!<br>
-        Volte mais tarde ou treine de novo sem esperar a data de revisão.
+        ${vestibularAtivo !== 'todos' ? 'Tente selecionar "Todos" nos vestibulares ou ' : 'Volte mais tarde ou '}treine de novo sem esperar a data de revisão.
         <br><br>
         <button id="btn-revisar-tudo" style="padding:10px 20px;border-radius:999px;border:none;background:var(--gradient-primary);color:#fff;font-weight:700;cursor:pointer;">
           Revisar tudo de novo
@@ -370,45 +730,59 @@ async function mostrarProximoCard() {
   const cor = cardAtual.materias?.cor || 'var(--color-primary-500, #7c3aed)';
   const bgTag = cor.startsWith('#') ? `${cor}22` : `color-mix(in srgb, ${cor} 15%, transparent)`;
   const nomeMateria = cardAtual.materias?.nome || 'Geral';
-  const cardIndice = totalSessao > 0 ? (totalSessao - fila.length + 1) : 1;
+  const nivelAtual = cardAtual.progresso?.nivel_memorizacao ?? 0;
+
+  const pErrei = calcularProximoPasso(nivelAtual, 'errei');
+  const pDificil = calcularProximoPasso(nivelAtual, 'dificil');
+  const pMedio = calcularProximoPasso(nivelAtual, 'medio');
+  const pFacil = calcularProximoPasso(nivelAtual, 'facil');
 
   studyArea.innerHTML = `
     <div class="fc-container" id="flashcard-container">
       <div class="fc-card" id="flashcard">
         <div class="fc-face fc-frente">
-          <span class="fc-tag" style="background:${bgTag}; color:${cor};">${nomeMateria}</span>
-          <div style="margin:auto 0;">${cardAtual.frente}</div>
+          <span class="fc-tag" style="background:${bgTag}; color:${cor};">${escHtml(nomeMateria)}${cardAtual.assunto ? ` · ${escHtml(cardAtual.assunto)}` : ''}</span>
+          <div style="margin:auto 0;">${escHtml(cardAtual.frente)}</div>
           <button type="button" class="btn" id="btn-revelar-card" style="position:absolute; bottom:12px; font-size:.8rem; padding:6px 14px; background:color-mix(in srgb, var(--color-primary-500, #7c3aed) 15%, transparent); border:1px solid color-mix(in srgb, var(--color-primary-500, #7c3aed) 30%, transparent); color:var(--text-primary);">
             👁️ Revelar Resposta
           </button>
         </div>
         <div class="fc-face fc-verso">
-          <span class="fc-tag" style="background:${bgTag}; color:${cor};">${nomeMateria} · Resposta</span>
-          <div style="margin:auto 0; max-height:85%; overflow-y:auto;">${cardAtual.verso}</div>
-          <span class="fc-hint">Como foi sua lembrança deste conceito?</span>
+          <span class="fc-tag" style="background:${bgTag}; color:${cor};">${escHtml(nomeMateria)} · Resposta</span>
+          <div style="margin:auto 0; max-height:85%; overflow-y:auto;">${escHtml(cardAtual.verso)}</div>
+          <span class="fc-hint">Classifique sua lembrança (ciclo 1, 3, 7, 15, 30 dias):</span>
         </div>
       </div>
     </div>
     <div class="fc-avaliar-botoes" id="avaliar-botoes" style="display:none;">
-      <button class="fc-btn-avaliar fc-errei" id="btn-errei">😵 Errei / Não lembrei</button>
-      <button class="fc-btn-avaliar fc-acertei" id="btn-acertei">🙂 Acertei / Já sei</button>
+      <button class="fc-btn-avaliar fc-errei" id="btn-errei">
+        <span>😵 Não lembrei</span>
+        <span class="fc-btn-sub">Revisar em ${pErrei.dias}d</span>
+      </button>
+      <button class="fc-btn-avaliar fc-dificil" id="btn-dificil">
+        <span>😓 Difícil</span>
+        <span class="fc-btn-sub">Revisar em ${pDificil.dias}d</span>
+      </button>
+      <button class="fc-btn-avaliar fc-medio" id="btn-medio">
+        <span>🙂 Médio</span>
+        <span class="fc-btn-sub">Revisar em ${pMedio.dias}d</span>
+      </button>
+      <button class="fc-btn-avaliar fc-facil" id="btn-facil">
+        <span>⚡ Fácil</span>
+        <span class="fc-btn-sub">Revisar em ${pFacil.dias}d</span>
+      </button>
     </div>
   `;
 
-  document.getElementById('flashcard-container').addEventListener('click', (e) => {
-    if (e.target.closest('#btn-revelar-card')) {
-      virarCard();
-    } else {
-      virarCard();
-    }
-  });
-  document.getElementById('btn-errei').addEventListener('click', () => avaliar(false));
-  document.getElementById('btn-acertei').addEventListener('click', () => avaliar(true));
+  document.getElementById('flashcard-container').addEventListener('click', () => virarCard());
+  document.getElementById('btn-errei').addEventListener('click', () => avaliar('errei'));
+  document.getElementById('btn-dificil').addEventListener('click', () => avaliar('dificil'));
+  document.getElementById('btn-medio').addEventListener('click', () => avaliar('medio'));
+  document.getElementById('btn-facil').addEventListener('click', () => avaliar('facil'));
 }
 
 function virarCard() {
   if (virado) {
-    // Permite desvirar se o usuário quiser reler
     virado = false;
     document.getElementById('flashcard')?.classList.remove('flipped');
     return;
@@ -419,15 +793,21 @@ function virarCard() {
   if (avaliarBotoes) avaliarBotoes.style.display = 'flex';
 }
 
-async function avaliar(acertou) {
+async function avaliar(qualidade) {
   if (!cardAtual) return;
   const nivelAtual = cardAtual.progresso?.nivel_memorizacao ?? 0;
-  const novoNivel = acertou ? Math.min(nivelAtual + 1, 5) : 0;
-  const dias = INTERVALOS_DIAS[novoNivel];
+  const { novoNivel, dias } = calcularProximoPasso(nivelAtual, qualidade);
   const proximaRevisao = new Date();
   proximaRevisao.setDate(proximaRevisao.getDate() + dias);
+  const progObj = {
+    flashcard_id: cardAtual.id,
+    nivel_memorizacao: novoNivel,
+    proxima_revisao: proximaRevisao.toISOString(),
+  };
 
-  // Se não for um ID puramente local (ex: local_...), salva no Supabase
+  marcarEsquecidoLocal(cardAtual.id, qualidade === 'errei');
+  registrarHistoricoRevisao(cardAtual, qualidade, dias);
+
   if (!String(cardAtual.id).startsWith('local_')) {
     try {
       await supabase.from('flashcards_progresso').upsert({
@@ -449,9 +829,10 @@ async function avaliar(acertou) {
     } catch (err) {
       console.warn('Erro ao sincronizar progresso no servidor:', err);
     }
+  } else {
+    salvarProgressoLocalCard(cardAtual.id, progObj);
   }
 
-  // Persiste progresso no localStorage para manter integridade no reload
   try {
     const hojeKey = new Date().toISOString().slice(0, 10);
     const revStorageKey = `vestibular_fc_rev_${userId}_${hojeKey}`;
@@ -461,12 +842,7 @@ async function avaliar(acertou) {
     console.warn(e);
   }
 
-  cardAtual.progresso = {
-    flashcard_id: cardAtual.id,
-    nivel_memorizacao: novoNivel,
-    proxima_revisao: proximaRevisao.toISOString(),
-  };
-
+  cardAtual.progresso = progObj;
   fila.shift();
   revisadosHoje++;
 

@@ -69,16 +69,93 @@
   .fc-tag { position: absolute; top: 16px; left: 16px; font-size: .72rem; font-weight: 700; padding: 4px 10px; border-radius: var(--radius-full); }
   .fc-hint { position: absolute; bottom: 14px; font-size: .75rem; color: var(--text-secondary); }
 
-  .fc-avaliar-botoes { display: flex; gap: 14px; }
+  .fc-avaliar-botoes { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
   .fc-btn-avaliar {
-    padding: 12px 22px; border-radius: var(--radius-full); border: 1px solid var(--border-color);
-    background: var(--bg-elevated); font-size: .9rem; font-weight: 700; cursor: pointer;
-    transition: all var(--transition-fast);
+    padding: 11px 18px; border-radius: var(--radius-full); border: 1px solid var(--border-color);
+    background: var(--bg-elevated); font-size: .86rem; font-weight: 700; cursor: pointer;
+    transition: all var(--transition-fast); display: inline-flex; flex-direction: column; align-items: center; gap: 2px;
+    min-width: 112px;
   }
+  .fc-btn-sub { font-size: .72rem; font-weight: 600; opacity: .82; }
   .fc-btn-avaliar.fc-errei { color: #ef4444; }
   .fc-btn-avaliar.fc-errei:hover { background: #ef444422; border-color: #ef4444; }
-  .fc-btn-avaliar.fc-acertei { color: #22c55e; }
-  .fc-btn-avaliar.fc-acertei:hover { background: #22c55e22; border-color: #22c55e; }
+  .fc-btn-avaliar.fc-dificil { color: #f59e0b; }
+  .fc-btn-avaliar.fc-dificil:hover { background: #f59e0b22; border-color: #f59e0b; }
+  .fc-btn-avaliar.fc-medio { color: #38bdf8; }
+  .fc-btn-avaliar.fc-medio:hover { background: #38bdf822; border-color: #38bdf8; }
+  .fc-btn-avaliar.fc-facil { color: #22c55e; }
+  .fc-btn-avaliar.fc-facil:hover { background: #22c55e22; border-color: #22c55e; }
+
+  .fc-header-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .fc-btn-novo {
+    padding: 9px 16px; border-radius: var(--radius-full); border: none;
+    background: var(--gradient-primary); color: #fff; font-weight: 700; font-size: .86rem;
+    cursor: pointer; box-shadow: var(--shadow-glow); transition: transform var(--transition-fast);
+  }
+  .fc-btn-novo:hover { transform: translateY(-1px); }
+
+  .fc-vest-bar {
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 14px;
+    font-size: .82rem; color: var(--text-secondary);
+  }
+  .fc-vest-chip {
+    padding: 5px 12px; border-radius: var(--radius-full); border: 1px solid var(--border-color);
+    background: transparent; color: var(--text-secondary); font-size: .78rem; font-weight: 600;
+    cursor: pointer; transition: all var(--transition-fast);
+  }
+  .fc-vest-chip.active {
+    background: rgba(var(--color-primary-rgb), 0.16); color: var(--text-primary);
+    border-color: var(--color-primary-500);
+  }
+
+  .fc-sugestoes-box {
+    background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: 16px;
+    padding: 14px 18px; margin-bottom: 18px; display: none;
+  }
+  .fc-sugestoes-titulo {
+    font-size: .78rem; font-weight: 800; text-transform: uppercase; letter-spacing: .06em;
+    color: var(--text-secondary); margin: 0 0 10px;
+  }
+  .fc-sugestoes-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+  .fc-sug-pill {
+    display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px;
+    border-radius: var(--radius-full); border: 1px solid rgba(var(--color-primary-rgb), 0.35);
+    background: rgba(var(--color-primary-rgb), 0.1); color: var(--text-primary);
+    font-size: .8rem; font-weight: 600; cursor: pointer; text-decoration: none;
+  }
+  .fc-sug-pill:hover { background: rgba(var(--color-primary-rgb), 0.2); }
+
+  .fc-hist-list { width: 100%; max-width: 640px; display: flex; flex-direction: column; gap: 10px; }
+  .fc-hist-card {
+    background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: 12px;
+    padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  }
+  .fc-hist-card-title { font-weight: 600; font-size: .9rem; color: var(--text-primary); margin-bottom: 3px; }
+  .fc-hist-card-meta { font-size: .76rem; color: var(--text-secondary); }
+  .fc-hist-badge {
+    padding: 4px 10px; border-radius: var(--radius-full); font-size: .75rem; font-weight: 700; white-space: nowrap;
+  }
+
+  /* Modal criar flashcard */
+  .fc-modal-overlay {
+    position: fixed; inset: 0; background: rgba(0, 0, 0, 0.6); backdrop-filter: blur(4px);
+    display: none; align-items: center; justify-content: center; z-index: 9999; padding: 16px;
+  }
+  .fc-modal-overlay.open { display: flex; }
+  .fc-modal {
+    background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: 18px;
+    max-width: 480px; width: 100%; padding: 24px; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4);
+  }
+  .fc-modal h3 { margin: 0 0 14px; font-size: 1.15rem; }
+  .fc-field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+  .fc-field label { font-size: .82rem; font-weight: 600; color: var(--text-secondary); }
+  .fc-field input, .fc-field select, .fc-field textarea {
+    padding: 9px 12px; border-radius: 10px; border: 1px solid var(--border-color);
+    background: var(--bg-subtle); color: var(--text-primary); font-size: .9rem; font-family: inherit;
+  }
+  [data-theme='dark'] .fc-field select { color-scheme: dark; }
+  .fc-field select option { background: var(--bg-surface); color: var(--text-primary); }
+  .fc-modal-footer { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }
 
   .empty-state { text-align: center; padding: 60px 20px; color: var(--text-secondary); }
 </style>
@@ -88,23 +165,42 @@
     <div class="page-header">
       <div>
         <a class="back-link" href="./dashboard.html">← Voltar ao dashboard</a>
-        <h1 class="page-title">🧠 Flashcards</h1>
+        <h1 class="page-title">🧠 Revisão Inteligente</h1>
       </div>
-          </div>
+      <div class="fc-header-actions" id="fc-header-actions" style="display:none;">
+        <button type="button" class="fc-btn-novo" id="btn-abrir-novo-card">➕ Novo Flashcard</button>
+      </div>
+    </div>
+
+    <div class="fc-sugestoes-box" id="fc-sugestoes-box">
+      <p class="fc-sugestoes-titulo">✨ Sugestões automáticas de revisão</p>
+      <div class="fc-sugestoes-grid" id="fc-sugestoes-grid"></div>
+    </div>
 
     <div class="filtro-materias" id="filtro-materias">
       <div class="chip active" data-materia="todas">Todas</div>
     </div>
 
+    <div class="fc-vest-bar" id="fc-vest-bar" style="display:none;">
+      <span>🏛️ Vestibular:</span>
+      <button type="button" class="fc-vest-chip active" data-vest="todos">Todos</button>
+      <button type="button" class="fc-vest-chip" data-vest="enem">ENEM</button>
+      <button type="button" class="fc-vest-chip" data-vest="fuvest">FUVEST</button>
+      <button type="button" class="fc-vest-chip" data-vest="unicamp">UNICAMP</button>
+      <button type="button" class="fc-vest-chip" data-vest="unesp">UNESP</button>
+    </div>
+
     <div class="assunto-tabs" id="assunto-tabs" style="display:none;"></div>
 
-    <div class="modo-tabs" id="modo-tabs">
+    <div class="modo-tabs" id="modo-tabs" style="flex-wrap:wrap;">
       <button class="modo-btn active" data-modo="revisar">Para revisar</button>
+      <button class="modo-btn" data-modo="esquecidos">⚠️ Esquecidos (<span id="stat-esquecidos">0</span>)</button>
       <button class="modo-btn" data-modo="sei">Já sei</button>
+      <button class="modo-btn" data-modo="historico">📋 Histórico</button>
     </div>
 
     <div class="stats-bar" id="stats-bar">
-      <span><strong id="stat-restantes">0</strong> para revisar</span>
+      <span><strong id="stat-restantes">0</strong> na fila</span>
       <span><strong id="stat-revisados">0</strong> revisados hoje</span>
     </div>
 
@@ -114,6 +210,35 @@
 
     <div class="fc-study-area" id="study-area">
       <p class="empty-state">Carregando flashcards...</p>
+    </div>
+  </div>
+
+  <!-- Modal criação manual -->
+  <div class="fc-modal-overlay" id="fc-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="fc-modal-title">
+    <div class="fc-modal">
+      <h3 id="fc-modal-title">➕ Criar Flashcard Manual</h3>
+      <form id="fc-form-novo">
+        <div class="fc-field">
+          <label for="fc-novo-materia">Matéria</label>
+          <select id="fc-novo-materia" required></select>
+        </div>
+        <div class="fc-field">
+          <label for="fc-novo-assunto">Assunto / Vestibular (opcional)</label>
+          <input type="text" id="fc-novo-assunto" maxlength="80" placeholder="Ex.: Ecologia · FUVEST" />
+        </div>
+        <div class="fc-field">
+          <label for="fc-novo-frente">Pergunta (Frente)</label>
+          <textarea id="fc-novo-frente" rows="3" required placeholder="O que deseja lembrar?"></textarea>
+        </div>
+        <div class="fc-field">
+          <label for="fc-novo-verso">Resposta (Verso)</label>
+          <textarea id="fc-novo-verso" rows="3" required placeholder="Explicação, fórmula ou resumo curto"></textarea>
+        </div>
+        <div class="fc-modal-footer">
+          <button type="button" class="modo-btn" id="btn-cancelar-novo-card">Cancelar</button>
+          <button type="submit" class="fc-btn-novo">Salvar Flashcard</button>
+        </div>
+      </form>
     </div>
   </div>
 
