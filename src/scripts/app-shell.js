@@ -17,6 +17,7 @@ import {
   lerEstadoFoco,
   calcularSegundosRestantes,
   formatarTempoFoco,
+  alternarPausaEstadoFoco,
   finalizarEstadoFocoSeConcluido,
   mostrarNotificacaoFocoGlobal,
 } from '../lib/focoEstado.js';
@@ -219,10 +220,13 @@ export async function iniciarAppShell(opcoes = {}) {
     </div>
 
     <div class="vp-topbar-actions">
-      <a href="./foco.html" id="vp-foco-pill" class="vp-foco-pill" style="display:none;" title="Modo Foco em andamento — clique para abrir">
-        <span class="vp-foco-pill-dot" aria-hidden="true"></span>
-        <span id="vp-foco-pill-label">🎯 25:00</span>
-      </a>
+      <div id="vp-foco-pill" class="vp-foco-pill" style="display:none;">
+        <a href="./foco.html" id="vp-foco-pill-link" class="vp-foco-pill-link" title="Modo Foco em andamento — clique para abrir">
+          <span class="vp-foco-pill-dot" aria-hidden="true"></span>
+          <span id="vp-foco-pill-label">🎯 25:00</span>
+        </a>
+        <button type="button" id="vp-foco-pill-toggle" class="vp-foco-pill-toggle" title="Pausar/continuar Modo Foco" aria-label="Pausar ou continuar Modo Foco">⏸</button>
+      </div>
       <button type="button" id="vp-topbar-palette" class="vp-icon-btn" title="Personalizar paleta de cores" aria-label="Personalizar paleta">🎨</button>
       <button type="button" id="theme-toggle" class="vp-icon-btn" title="Alternar tema claro/escuro" aria-label="Alternar tema">🌙</button>
 
@@ -358,15 +362,25 @@ export async function iniciarAppShell(opcoes = {}) {
 
 function iniciarIndicadorFocoGlobal(paginaAtiva) {
   const pill = document.getElementById('vp-foco-pill');
+  const pillLink = document.getElementById('vp-foco-pill-link');
   const label = document.getElementById('vp-foco-pill-label');
+  const toggleBtn = document.getElementById('vp-foco-pill-toggle');
   if (!pill || !label) return;
 
+  const tituloOriginal = document.title;
   let intervalId = null;
+
+  function restaurarTitulo() {
+    if (paginaAtiva !== 'foco' && document.title !== tituloOriginal) {
+      document.title = tituloOriginal;
+    }
+  }
 
   function atualizar() {
     const estado = lerEstadoFoco();
     if (!estado) {
       pill.style.display = 'none';
+      restaurarTitulo();
       if (intervalId) {
         clearInterval(intervalId);
         intervalId = null;
@@ -374,16 +388,16 @@ function iniciarIndicadorFocoGlobal(paginaAtiva) {
       return;
     }
 
-    // Na própria página foco.html o gerenciador principal trata a conclusão e o display grande já está visível
-    if (paginaAtiva === 'foco') {
-      pill.style.display = 'none';
-      return;
-    }
-
     const restante = calcularSegundosRestantes(estado);
     if (!estado.pausado && restante <= 0) {
+      // Na página foco.html, foco.js trata a conclusão e o banner de pausa
+      if (paginaAtiva === 'foco') {
+        pill.style.display = 'none';
+        return;
+      }
       const resultado = finalizarEstadoFocoSeConcluido(estado);
       pill.style.display = 'none';
+      restaurarTitulo();
       if (intervalId) {
         clearInterval(intervalId);
         intervalId = null;
@@ -401,11 +415,25 @@ function iniciarIndicadorFocoGlobal(paginaAtiva) {
     const tempoFmt = formatarTempoFoco(restante);
     const detalhe = estado.topico || estado.materiaNome || '';
     label.textContent = detalhe ? `${icone} ${tempoFmt} · ${detalhe}` : `${icone} ${tempoFmt}`;
-    pill.title = estado.pausado
-      ? `Modo Foco pausado (${tempoFmt}) — clique para abrir`
-      : `Modo Foco ativo (${tempoFmt}) — clique para abrir`;
+    if (pillLink) {
+      pillLink.title = estado.pausado
+        ? `Modo Foco pausado (${tempoFmt}) — clique para abrir`
+        : `Modo Foco ativo (${tempoFmt}) — clique para abrir`;
+    }
+    if (toggleBtn) {
+      toggleBtn.textContent = estado.pausado ? '▶' : '⏸';
+      toggleBtn.title = estado.pausado ? 'Continuar cronômetro' : 'Pausar cronômetro';
+    }
     pill.classList.toggle('pausado', Boolean(estado.pausado));
     pill.style.display = 'inline-flex';
+
+    if (paginaAtiva !== 'foco') {
+      if (!estado.pausado) {
+        document.title = `${icone} ${tempoFmt} · ${tituloOriginal}`;
+      } else {
+        restaurarTitulo();
+      }
+    }
 
     if (!estado.pausado && !intervalId) {
       intervalId = setInterval(atualizar, 1000);
@@ -414,6 +442,13 @@ function iniciarIndicadorFocoGlobal(paginaAtiva) {
       intervalId = null;
     }
   }
+
+  toggleBtn?.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    alternarPausaEstadoFoco();
+    window.dispatchEvent(new CustomEvent('vp-foco-estado-changed', { detail: { origem: 'topbar' } }));
+  });
 
   window.addEventListener('storage', (e) => {
     if (!e.key || e.key.includes('vp_foco')) atualizar();

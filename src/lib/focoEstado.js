@@ -55,6 +55,33 @@ export function limparEstadoFoco() {
   } catch (_) {}
 }
 
+export function alternarPausaEstadoFoco(agoraMs = Date.now()) {
+  const estado = lerEstadoFoco();
+  if (!estado || !estado.ativo) return null;
+
+  if (estado.pausado) {
+    const seg = Math.max(1, Math.floor(estado.restanteSeg || 0));
+    const proximo = {
+      ...estado,
+      pausado: false,
+      restanteSeg: seg,
+      fimMs: agoraMs + seg * 1000,
+    };
+    salvarEstadoFoco(proximo);
+    return proximo;
+  }
+
+  const restante = calcularSegundosRestantes(estado, agoraMs);
+  const proximo = {
+    ...estado,
+    pausado: true,
+    restanteSeg: restante,
+    fimMs: null,
+  };
+  salvarEstadoFoco(proximo);
+  return proximo;
+}
+
 export function calcularSegundosRestantes(estado, agoraMs = Date.now()) {
   if (!estado || !estado.ativo) return 0;
   if (estado.pausado) return Math.max(0, Math.floor(estado.restanteSeg || 0));

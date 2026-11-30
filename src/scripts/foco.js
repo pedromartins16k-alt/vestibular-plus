@@ -771,11 +771,18 @@ async function inicializar() {
     });
   }
 
-  // Sincronia entre abas
+  // Sincronia entre abas e com o botão da topbar
   window.addEventListener('storage', (e) => {
     if (e.key && e.key.includes('vp_foco')) {
       restaurarEstadoPersistido();
       atualizarMeta();
+    }
+  });
+  window.addEventListener('vp-foco-estado-changed', (e) => {
+    if (e.detail?.origem === 'topbar') {
+      restaurarEstadoPersistido();
+      if (emAndamento && !emPausa && somAtivo) iniciarSom();
+      else pararSom();
     }
   });
 
