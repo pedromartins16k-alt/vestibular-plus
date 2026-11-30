@@ -49,7 +49,7 @@ function erro400(codigo: string, mensagem: string) {
   return json(400, { erro: codigo, error: mensagem, mensagem });
 }
 
-function montarPromptSistema(materia: string, tema?: string, contexto?: string, vestibular?: string, contextoAluno?: { curso?: string; dificuldades?: string[] }, materiaisAcervo?: string) {
+function montarPromptSistema(materia?: string, tema?: string, contexto?: string, vestibular?: string, contextoAluno?: { curso?: string; dificuldades?: string[] }, materiaisAcervo?: string) {
   let base = `Você é um tutor de estudos da plataforma Vestibular+, especializado em ajudar estudantes brasileiros a se prepararem para o ENEM e vestibulares.
 Responda sempre em português do Brasil, de forma clara, direta e didática.
 Priorize explicar o raciocínio e ajudar o aluno a entender o conceito, em vez de só dar a resposta pronta.
@@ -83,10 +83,6 @@ async function autenticarUsuario(authHeader: string): Promise<string | null> {
   }
 }
 
-
-function slugSeguro(v: unknown, max = 120): string | undefined {
-  return typeof v === "string" && v.trim() ? v.trim().slice(0, max) : undefined;
-}
 
 function normalizar(v: string) {
   return v.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "");
