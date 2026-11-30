@@ -301,6 +301,7 @@ function renderModalCurso() {
   const exercicio = getExercicioAula(curso, modAtual, aulaAtual);
   const linkPratica = linkPraticaMateria(aulaAtual.materia);
   const proxAula = encontrarProximaAula(curso, aulasMap);
+  const ehUltimaAula = moduloAtivoIdx >= curso.modulos.length - 1 && aulaAtivaIdx >= modAtual.aulas.length - 1;
 
   document.getElementById('modal-curso-body').innerHTML = `
     <div class="vp-modal-grid" style="width:100%;">
@@ -406,7 +407,7 @@ function renderModalCurso() {
             <a href="${linkPratica.href}" class="btn btn-ghost" style="font-size:0.8rem;padding:8px 14px;">${linkPratica.label}</a>
             <a href="./flashcards.html" class="btn btn-ghost" style="font-size:0.8rem;padding:8px 14px;">🔁 Revisar em Flashcards</a>
           </div>
-          <button type="button" id="btn-avancar-aula" class="btn btn-primary" style="font-size:0.82rem;padding:8px 16px;">Concluir e Avançar →</button>
+          <button type="button" id="btn-avancar-aula" class="btn btn-primary" style="font-size:0.82rem;padding:8px 16px;">${ehUltimaAula ? (aulaConcluida ? '✓ Fechar Sala' : '🏆 Finalizar Última Aula') : 'Concluir e Avançar →'}</button>
         </div>
       </div>
     </div>
@@ -415,9 +416,15 @@ function renderModalCurso() {
   document.querySelectorAll('.modulo-header').forEach(h => {
     h.addEventListener('click', () => {
       const idx = Number(h.dataset.modulo);
-      if (modulosAbertos.has(idx)) modulosAbertos.delete(idx);
-      else modulosAbertos.add(idx);
-      document.getElementById(`modulo-aulas-${idx}`)?.classList.toggle('open');
+      const listEl = document.getElementById(`modulo-aulas-${idx}`);
+      const vaiAbrir = !modulosAbertos.has(idx);
+      if (vaiAbrir) modulosAbertos.add(idx);
+      else modulosAbertos.delete(idx);
+      listEl?.classList.toggle('open', vaiAbrir);
+      const countSpan = h.querySelector('span:last-child');
+      if (countSpan) {
+        countSpan.textContent = countSpan.textContent.replace(/[▴▾]/, vaiAbrir ? '▴' : '▾');
+      }
     });
   });
 
@@ -462,6 +469,10 @@ function renderModalCurso() {
   });
 
   document.getElementById('btn-avancar-aula')?.addEventListener('click', () => {
+    if (ehUltimaAula && aulaConcluida) {
+      fecharModalCurso();
+      return;
+    }
     const pAtual = carregarProgressoCursos();
     if (!pAtual[curso.id]?.aulas?.[`${moduloAtivoIdx}_${aulaAtivaIdx}`]) {
       alternarAulaConcluida(curso.id, moduloAtivoIdx, aulaAtivaIdx);

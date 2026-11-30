@@ -296,6 +296,31 @@ export const CATALOGO_CURSOS = [
           criarAula('Física, Química e Biologia experimentais', 'Ciências da Natureza', 40, ['Leitura de experimentos de laboratório', 'Bioquímica, saúde pública e sustentabilidade'], 'Preste atenção às variáveis independentes e dependentes dos gráficos experimentais.', null),
         ],
       },
+      {
+        titulo: 'Módulo 4 — 2ª Fase Discursiva e Simulados Comvest',
+        materia: 'Estratégia',
+        aulas: [
+          criarAula(
+            'Redação de respostas discursivas na 2ª fase UNICAMP',
+            'Estratégia',
+            35,
+            ['Estrutura em itens a) e b) com resposta objetiva logo no início', 'Como evitar perda de pontos por omissão de etapas', 'Provas específicas por área (Biológicas, Exatas, Humanas)'],
+            'Na 2ª fase da UNICAMP, o corretor procura palavras-chave e justificativas causais diretas nos itens a) e b). Responda exatamente ao verbo de comando (calcule, explique, compare) sem rodeios.',
+            {
+              enunciado: 'Ao responder uma questão discursiva da 2ª fase da UNICAMP dividida em itens (a) e (b), qual prática garante a pontuação integral?',
+              alternativas: [
+                'Escrever um texto único sem separar os itens (a) e (b).',
+                'Responder claramente cada item no seu respectivo espaço, justificando com base no comando da questão.',
+                'Colocar apenas o resultado numérico final sem cálculos ou justificativa.',
+                'Copiar o enunciado inteiro antes de responder.'
+              ],
+              correta: 1,
+              explicacao: 'A Comvest corrige item a item seguindo uma grade específica; separar e fundamentar (a) e (b) facilita a atribuição integral da nota.'
+            }
+          ),
+          criarAula('Inglês técnico e interpretação multimodal UNICAMP', 'Inglês', 30, ['Tirinhas, infográficos e artigos científicos', 'Inferência contextual e ironia'], 'Na UNICAMP, textos em inglês costumam dialogar com ciência, tecnologia e cultura jovem — atenção a charges e ironias.', null),
+        ],
+      },
     ],
   },
   {
@@ -351,6 +376,31 @@ export const CATALOGO_CURSOS = [
         aulas: [
           criarAula('Funções, geometria analítica e trigonometria Vunesp', 'Matemática', 40, ['Enunciados diretos e cálculos limpos', 'Aplicações em área, volume e porcentagem'], 'Treine velocidade na 1ª fase e organização passo a passo para a 2ª fase.', null),
           criarAula('Física, Química e Biologia no padrão Vunesp', 'Ciências da Natureza', 40, ['Leis da termodinâmica e circuitos', 'Reações inorgânicas e orgânicas', 'Fisiologia e ecologia'], 'Revisar fórmulas fundamentais resolve boa parte das questões diretas da Vunesp.', null),
+        ],
+      },
+      {
+        titulo: 'Módulo 4 — 2ª Fase Vunesp e Atualidades Geopolíticas',
+        materia: 'Geografia',
+        aulas: [
+          criarAula(
+            'Geografia, Atualidades e Cartografia na UNESP',
+            'Geografia',
+            35,
+            ['Urbanização brasileira e questões agrárias', 'Geopolítica contemporânea e crises climáticas', 'Leitura de mapas temáticos e projeções'],
+            'A UNESP valoriza leitura de mapas, gráficos climáticos e conexões entre economia global e impactos socioambientais no Brasil.',
+            {
+              enunciado: 'Qual tema aparece com maior recorrência integrada entre Geografia e Biologia/Química nas provas da UNESP?',
+              alternativas: [
+                'Astronomia extragaláctica e fissão nuclear estelar.',
+                'Dinâmicas climáticas, matriz energética, desmatamento e ciclos biogeoquímicos.',
+                'História medieval da Península Ibérica.',
+                'Sintaxe histórica do latim vulgar.'
+              ],
+              correta: 1,
+              explicacao: 'Questões socioambientais integrando clima, energia, biomas e ciclos químicos são marca registrada da Vunesp/UNESP.'
+            }
+          ),
+          criarAula('Treino dirigido para os 2 dias da 2ª fase UNESP', 'Estratégia', 35, ['Gestão de tempo nas 36 questões discursivas', 'Redação nos limites exatos da folha pautada Vunesp'], 'Treine responder discursivas em 6–8 linhas objetivas, destacando fórmulas e conclusões para facilitar a correção Vunesp.', null),
         ],
       },
     ],
@@ -464,6 +514,31 @@ export const CATALOGO_CURSOS = [
         aulas: [
           criarAula('Mecânica avançada, referenciais não inerciais e rotações', 'Física', 50, ['Momento angular e colisões', 'Movimento harmônico e gravitação'], 'Expresse resultados literais antes de substituir números e verifique análise dimensional.', null),
           criarAula('Físico-química, termodinâmica, eletroquímica e orgânica ITA', 'Química', 50, ['Equação de Nernst e pilhas', 'Cinética com etapas elementares e mecanismos orgânicos'], 'Atenção a enunciados com múltiplas afirmações verdadeiras/falsas (I, II, III).', null),
+        ],
+      },
+      {
+        titulo: 'Módulo 4 — Português, Inglês Técnico e Redação ITA',
+        materia: 'Português',
+        aulas: [
+          criarAula(
+            'Inglês técnico e interpretação crítica de nível ITA',
+            'Inglês',
+            40,
+            ['Textos científicos, literários e filosóficos densos', 'Nuances semânticas, falsos cognatos e conectivos adversativos', 'Questões de inferência rigorosa sem extrapolação'],
+            'No ITA, a prova de Inglês testa domínio fino de leitura acadêmica e vocabulário sofisticado — uma única conjunção ou advérbio altera o sentido da alternativa correta.',
+            {
+              enunciado: 'Em questões de Inglês do ITA sobre textos técnico-científicos, qual fator mais diferencia a alternativa correta dos distratores?',
+              alternativas: [
+                'A presença de palavras idênticas ao português (falsos cognatos).',
+                'Fidelidade às restrições lógicas, quantificadores (hardly, unless, albeit) e escopo das afirmações do autor.',
+                'Extensão maior da frase na alternativa.',
+                'Uso exclusivo de tempos verbais no futuro.'
+              ],
+              correta: 1,
+              explicacao: 'Conectivos concessivos, negativos parciais e quantificadores definem o valor-verdade das proposições na leitura do ITA.'
+            }
+          ),
+          criarAula('Português, obras e Redação dissertativa ITA', 'Redação', 40, ['Análise sintático-estilística avançada', 'Redação objetiva com precisão conceitual'], 'Na Redação do ITA, clareza lógica, domínio impecável da norma culta e coerência argumentativa garantem pontuação competitiva.', null),
         ],
       },
     ],
