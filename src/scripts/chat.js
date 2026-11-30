@@ -870,7 +870,9 @@ function integrarChatParaFlashcards(conteudoTutor) {
     verso:  p.verso,
     materia_nome: materiaNome,
     materia_id:   materiaId,
-    assunto:      materiaNome
+    assunto:      [materiaNome, vestibularAtivo].filter(Boolean).join(' · '),
+    vestibular:   vestibularAtivo || 'enem',
+    usuario_id:   userId
   }));
 
   /* ── 2. RENDERIZA O WIDGET ── */
@@ -896,6 +898,7 @@ function integrarChatParaFlashcards(conteudoTutor) {
 
   const box = document.createElement('div');
   box.className = 'chat-flashcards-box';
+  const escaparHtmlCard = valor => String(valor ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   box.innerHTML = `
     <div class="cfc-header">
       <div class="cfc-badge-tema">
@@ -909,12 +912,12 @@ function integrarChatParaFlashcards(conteudoTutor) {
     </div>
     <div class="cfc-card-stage">
       <div class="cfc-pergunta-label">PERGUNTA</div>
-      <div class="cfc-pergunta-texto">${cards[0].frente}</div>
+      <div class="cfc-pergunta-texto">${escaparHtmlCard(cards[0].frente)}</div>
       <button type="button" class="cfc-btn-revelar">👁 Revelar resposta</button>
       <div class="cfc-resposta-wrap">
         <div class="cfc-resposta-inner">
           <div class="cfc-resposta-label">RESPOSTA</div>
-          <div class="cfc-resposta-texto">${cards[0].verso}</div>
+          <div class="cfc-resposta-texto">${escaparHtmlCard(cards[0].verso)}</div>
         </div>
       </div>
     </div>
