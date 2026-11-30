@@ -857,22 +857,22 @@
   .cfc-btn-acao:hover {
     background: var(--bg-elevated);
     color: var(--text-primary);
-    border-color: rgba(124, 58, 237, 0.35);
+    border-color: rgba(var(--color-primary-rgb), 0.45);
   }
 
   .cfc-btn-acao.destaque-abrir {
     margin-left: auto;
-    background: linear-gradient(135deg, #7c3aed, #3b82f6);
-    color: #fff;
+    background: var(--gradient-primary);
+    color: var(--text-on-primary, #fff);
     border: none;
     font-weight: 700;
-    box-shadow: 0 4px 14px rgba(124, 58, 237, 0.3);
+    box-shadow: 0 4px 14px rgba(var(--color-primary-rgb), 0.3);
   }
 
   .cfc-btn-acao.destaque-abrir:hover {
     transform: translateY(-1px);
-    box-shadow: 0 6px 18px rgba(124, 58, 237, 0.45);
-    color: #fff;
+    box-shadow: 0 6px 18px rgba(var(--color-primary-rgb), 0.45);
+    color: var(--text-on-primary, #fff);
   }
 
   @media (max-width: 600px) {

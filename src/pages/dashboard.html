@@ -593,6 +593,53 @@
         </div>
       </section>
 
+      <!-- BLOCO GAMIFICAÇÃO (XP / NÍVEL / META DIÁRIA) & DESAFIOS / ACESSO RÁPIDO -->
+      <section class="dashboard-grid-duo fade-up" style="margin-bottom:24px;" aria-label="Progresso de Nível, Meta Diária e Desafios">
+        <div class="card" style="padding:20px 24px;">
+          <div class="panel-title" style="margin-bottom:14px;">
+            <h3>⚡ Nível, XP & Meta Diária</h3>
+            <a href="./progresso.html" class="see-all">ver conquistas →</a>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:14px;">
+            <div>
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                <span style="font-weight:800; font-size:0.92rem;" id="dash-nivel">🏅 Nível 1</span>
+                <span style="font-size:0.8rem; color:var(--text-secondary);" id="dash-xp-texto">0 / 100 XP</span>
+              </div>
+              <div style="height:8px; background:var(--border-color); border-radius:var(--radius-full); overflow:hidden;">
+                <div id="dash-xp-barra" style="height:100%; width:0%; background:var(--gradient-primary); border-radius:var(--radius-full); transition:width .4s;"></div>
+              </div>
+            </div>
+            <div>
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                <span style="font-weight:700; font-size:0.86rem;">🎯 Meta de hoje</span>
+                <span style="font-size:0.8rem; color:var(--text-secondary);" id="dash-meta-texto">0 / 60 min</span>
+              </div>
+              <div style="height:8px; background:var(--border-color); border-radius:var(--radius-full); overflow:hidden;">
+                <div id="dash-meta-barra" style="height:100%; width:0%; background:var(--color-accent); border-radius:var(--radius-full); transition:width .4s;"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="padding:20px 24px;">
+          <div class="panel-title" style="margin-bottom:12px;">
+            <h3>🔥 Desafios & Acesso Rápido</h3>
+            <a href="./metas.html" class="see-all">gerenciar metas →</a>
+          </div>
+          <div id="dash-desafios-lista" style="display:flex; flex-direction:column; gap:8px; margin-bottom:14px;">
+            <div style="font-size:0.82rem; color:var(--text-secondary);">Carregando desafios de hoje...</div>
+          </div>
+          <div style="display:flex; flex-wrap:wrap; gap:8px; padding-top:10px; border-top:1px solid var(--border-color);">
+            <a href="./cursos.html" class="btn btn-ghost" style="font-size:0.78rem; padding:6px 11px;">🎓 Cursos</a>
+            <a href="./questoes.html" class="btn btn-ghost" style="font-size:0.78rem; padding:6px 11px;">✅ Questões</a>
+            <a href="./simulados.html" class="btn btn-ghost" style="font-size:0.78rem; padding:6px 11px;">⏱️ Simulados</a>
+            <a href="./redacao.html" class="btn btn-ghost" style="font-size:0.78rem; padding:6px 11px;">✍️ Redação</a>
+            <a href="./chat.html" class="btn btn-ghost" style="font-size:0.78rem; padding:6px 11px;">✨ Gênio IA</a>
+          </div>
+        </div>
+      </section>
+
       <!-- SEÇÃO ONBOARDING PARA ALUNO NOVO (Aparece se sem histórico) -->
       <section id="onboarding-novo-aluno" class="onboarding-card fade-up" style="display:none;" aria-label="Primeiros Passos">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">

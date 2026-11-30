@@ -104,10 +104,11 @@ async function iniciarDashboard() {
   // 8. Ranking Geral Top 5
   carregarRanking(userId);
 
-  // 9. Verificação de Conquistas em Background
+  // 9. Gamificação, Meta Diária, Desafios Diários e Verificação de Conquistas
   Promise.allSettled([promessaPerfil, promessaSessoes]).then(([resPerfil, resSessoes]) => {
     const perfil = resPerfil.status === 'fulfilled' ? resPerfil.value : null;
     const sessoes = resSessoes.status === 'fulfilled' ? resSessoes.value : [];
+    atualizarPainelGamificacaoEMeta(perfil, sessoes || []);
     verificarConquistas(userId, {
       sessoes: sessoes || [],
       metaDiaria: perfil?.meta_diaria_minutos || 60
@@ -969,6 +970,58 @@ function calcularSequencia(datasCriadoEm) {
   }
 
   return sequencia;
+}
+
+function atualizarPainelGamificacaoEMeta(perfil, sessoes = []) {
+  const nivel = Math.max(1, Number(perfil?.nivel || 1));
+  const xp = Math.max(0, Number(perfil?.xp || 0));
+  const metaMin = Math.max(15, Number(perfil?.meta_diaria_minutos || 60));
+  const { necessario, percentual } = calcularProgressoNivel(xp, nivel);
+
+  const elNivel = document.getElementById('dash-nivel');
+  const elXpTexto = document.getElementById('dash-xp-texto');
+  const elXpBarra = document.getElementById('dash-xp-barra');
+  if (elNivel) elNivel.textContent = `🏅 Nível ${nivel}`;
+  if (elXpTexto) elXpTexto.textContent = `${xp.toLocaleString('pt-BR')} / ${necessario.toLocaleString('pt-BR')} XP (faltam ${Math.max(0, necessario - xp)} XP)`;
+  if (elXpBarra) elXpBarra.style.width = `${percentual}%`;
+
+  const hoje = new Date();
+  const hojeStr = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}-${String(hoje.getDate()).padStart(2, '0')}`;
+  const sessoesHoje = sessoes.filter(s => {
+    if (!s?.criado_em) return false;
+    const d = new Date(s.criado_em);
+    const dStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    return dStr === hojeStr;
+  });
+
+  const minHoje = sessoesHoje.reduce((acc, s) => acc + (s.duracao_minutos || 0), 0);
+  const pctMeta = Math.min(100, Math.round((minHoje / metaMin) * 100));
+  const elMetaTexto = document.getElementById('dash-meta-texto');
+  const elMetaBarra = document.getElementById('dash-meta-barra');
+  if (elMetaTexto) elMetaTexto.textContent = `${minHoje} / ${metaMin} min (${pctMeta}%)`;
+  if (elMetaBarra) elMetaBarra.style.width = `${pctMeta}%`;
+
+  const questoesHoje = sessoesHoje.filter(s => s.tipo === 'questoes').length;
+  let cursosIniciados = 0;
+  try {
+    const pCursos = JSON.parse(localStorage.getItem('vp_cursos_progresso') || '{}');
+    cursosIniciados = Object.keys(pCursos).filter(k => !k.startsWith('__') && Object.keys(pCursos[k]?.aulas || {}).length > 0).length;
+  } catch (_) {}
+
+  const desafiosEl = document.getElementById('dash-desafios-lista');
+  if (desafiosEl) {
+    const desafios = [
+      { ok: questoesHoje >= 5, texto: `Resolver 5 questões hoje (${Math.min(5, questoesHoje)}/5)`, href: './questoes.html' },
+      { ok: minHoje >= metaMin, texto: `Cumprir meta diária de ${metaMin} min`, href: './cronograma.html' },
+      { ok: cursosIniciados > 0, texto: 'Estudar 1 aula em Meus Cursos', href: './cursos.html' },
+    ];
+    desafiosEl.innerHTML = desafios.map(d => `
+      <a href="${d.href}" style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 10px;border-radius:var(--radius-sm);border:1px solid var(--border-color);background:var(--bg-subtle);text-decoration:none;color:var(--text-primary);font-size:0.8rem;">
+        <span>${d.ok ? '✅' : '⬜'} ${d.texto}</span>
+        <span style="font-size:0.72rem;font-weight:700;color:${d.ok ? 'var(--color-success)' : 'var(--color-primary-400)'};">${d.ok ? 'Concluído' : 'Ir →'}</span>
+      </a>
+    `).join('');
+  }
 }
 
 function iniciarMenuAvatar() {
