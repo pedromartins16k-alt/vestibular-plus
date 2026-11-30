@@ -114,7 +114,7 @@ async function carregarMateriaisAcervo(vestibular?: string, materia?: string, te
     const inList = (values: string[]) => `(${values.join(",")})`;
     let [resumos, questoes] = await Promise.all([
       resumoIds.length ? get(`resumos?select=id,materia_id,titulo,conteudo,fonte&id=in.${inList(resumoIds)}`) : [],
-      questaoIds.length ? get(`questoes?select=id,materia_id,enunciado,alternativas,resposta_correta,comentario,fonte,ano&id=in.${inList(questaoIds)}`) : [],
+      questaoIds.length ? get(`questoes?select=id,materia_id,enunciado,resposta_correta,comentario,fonte,ano&id=in.${inList(questaoIds)}`) : [],
     ]);
 
     // Vestibulares sem mapeamento confiável ainda aproveitam o acervo geral, filtrado pela matéria.
@@ -128,7 +128,7 @@ async function carregarMateriaisAcervo(vestibular?: string, materia?: string, te
       const limiteGeral = materiaGeral ? 100 : 12;
       const [resumosGerais, questoesGerais] = await Promise.all([
         get(`resumos?select=id,materia_id,titulo,conteudo,fonte&order=criado_em.desc&limit=${limiteGeral}${filtroMateria}`),
-        get(`questoes?select=id,materia_id,enunciado,alternativas,resposta_correta,comentario,fonte,ano&order=id.asc&limit=${materiaGeral ? 500 : 8}${filtroMateria}`),
+        get(`questoes?select=id,materia_id,enunciado,resposta_correta,comentario,fonte,ano&order=id.asc&limit=${materiaGeral ? 200 : 8}${filtroMateria}`),
       ]);
       const idsResumoExistentes = new Set(resumos.map((x: any) => x.id));
       const idsQuestaoExistentes = new Set(questoes.map((x: any) => x.id));
