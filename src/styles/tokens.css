@@ -205,6 +205,28 @@
   --text-secondary: #C5BEA9;
 }
 
+/* 7. Graphite (Grafite) */
+[data-palette='graphite'] {
+  --color-primary-rgb: 71, 85, 105;
+  --color-accent-rgb: 148, 163, 184;
+  --color-primary-500: #475569;
+  --color-primary-600: #334155;
+  --color-primary-400: #94A3B8;
+  --color-accent: #64748B;
+  --text-on-primary: #FFFFFF;
+}
+[data-theme='dark'][data-palette='graphite'] {
+  --color-primary-500: #64748B;
+  --color-primary-600: #475569;
+  --color-accent: #CBD5E1;
+  --bg-base: #111317;
+  --bg-surface: #1B1F26;
+  --bg-elevated: rgba(27, 31, 38, 0.9);
+  --glass-bg: rgba(27, 31, 38, 0.76);
+  --text-primary: #F8FAFC;
+  --text-secondary: #94A3B8;
+}
+
 /* Redução de animações para acessibilidade */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

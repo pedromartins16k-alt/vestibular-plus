@@ -20,54 +20,64 @@ const LS_QUICK_TOOLS_KEY = 'vp_quick_tools';
 
 export const MENU_GRUPOS = [
   {
-    titulo: 'Principal',
+    titulo: 'Início',
     itens: [
       { id: 'dashboard', label: 'Dashboard', icon: '🏠', href: './dashboard.html' },
-      { id: 'cursos', label: 'Meus Cursos', icon: '🎓', href: './cursos.html' },
+    ],
+  },
+  {
+    titulo: 'Vestibulares',
+    itens: [
+      { id: 'vestibulares', label: 'Faculdades e Provas', icon: '🏛️', href: './vestibulares.html' },
     ],
   },
   {
     titulo: 'Estudar',
     itens: [
+      { id: 'cursos', label: 'Meus Cursos', icon: '🎓', href: './cursos.html' },
       { id: 'questoes', label: 'Questões', icon: '✅', href: './questoes.html' },
-      { id: 'simulados', label: 'Simulados', icon: '⏱️', href: './simulados.html' },
-      { id: 'redacao', label: 'Redação', icon: '✍️', href: './redacao.html' },
-      { id: 'cronograma', label: 'Cronograma', icon: '📅', href: './cronograma.html', recurso: 'cronograma' },
-    ],
-  },
-  {
-    titulo: 'Aprendizado',
-    itens: [
       { id: 'resumos', label: 'Resumos', icon: '📚', href: './resumos.html' },
-      { id: 'flashcards', label: 'Flashcards', icon: '🧠', href: './flashcards.html', recurso: 'flashcards' },
-      { id: 'revisoes', label: 'Revisões', icon: '🔁', href: './questoes.html?modo=revisao' },
       { id: 'leituras', label: 'Leituras', icon: '📖', href: './leituras.html' },
     ],
   },
   {
-    titulo: 'Inteligência Artificial',
+    titulo: 'Inteligência',
     itens: [
-      { id: 'chat', label: 'Gênio IA', icon: '✨', href: './chat.html' },
+      { id: 'chat', label: 'Tutor IA', icon: '✨', href: './chat.html' },
       { id: 'diagnostico', label: 'Diagnóstico', icon: '🧪', href: './diagnostico.html' },
     ],
   },
   {
-    titulo: 'Minha evolução',
+    titulo: 'Praticar',
+    itens: [
+      { id: 'simulados', label: 'Simulados', icon: '⏱️', href: './simulados.html' },
+      { id: 'redacao', label: 'Redação', icon: '✍️', href: './redacao.html' },
+    ],
+  },
+  {
+    titulo: 'Organização',
+    itens: [
+      { id: 'cronograma', label: 'Planejamento', icon: '📅', href: './cronograma.html', recurso: 'cronograma' },
+      { id: 'foco', label: 'Modo Foco', icon: '🎯', href: './foco.html' },
+      { id: 'flashcards', label: 'Flashcards', icon: '🧠', href: './flashcards.html', recurso: 'flashcards' },
+      { id: 'revisoes', label: 'Revisões', icon: '🔁', href: './questoes.html?modo=revisao' },
+      { id: 'metas', label: 'Metas', icon: '🎲', href: './metas.html', recurso: 'metas' },
+    ],
+  },
+  {
+    titulo: 'Comunidade',
+    itens: [
+      { id: 'comunidade', label: 'Fórum · Em breve', icon: '💬', href: '#', disabled: true },
+    ],
+  },
+  {
+    titulo: 'Desempenho',
     itens: [
       { id: 'progresso', label: 'Progresso', icon: '📈', href: './progresso.html' },
       { id: 'estatisticas', label: 'Estatísticas', icon: '📊', href: './estatisticas.html', recurso: 'estatisticas' },
       { id: 'mapa-dominio', label: 'Mapa de Domínio', icon: '🧬', href: './mapa-dominio.html' },
-      { id: 'metas', label: 'Metas', icon: '🎯', href: './metas.html', recurso: 'metas' },
       { id: 'ranking', label: 'Ranking', icon: '🏆', href: './ranking.html' },
-    ],
-  },
-  {
-    titulo: 'Minha conta',
-    itens: [
       { id: 'favoritos', label: 'Minha Biblioteca', icon: '📂', href: './favoritos.html', recurso: 'favoritos' },
-      { id: 'vestibulares', label: 'Vestibulares', icon: '🏛️', href: './vestibulares.html' },
-      { id: 'perfil', label: 'Perfil e Config', icon: '⚙️', href: './perfil.html' },
-      { id: 'precos', label: 'Planos', icon: '💎', href: './precos.html' },
     ],
   },
 ];
@@ -76,8 +86,8 @@ export const FERRAMENTAS_RAPIDAS_PADRAO = [
   { id: 'cursos', label: 'Meus Cursos', icon: '🎓', href: './cursos.html' },
   { id: 'questoes', label: 'Questões', icon: '✅', href: './questoes.html' },
   { id: 'simulados', label: 'Simulados', icon: '⏱️', href: './simulados.html' },
-  { id: 'resumos', label: 'Resumos', icon: '📚', href: './resumos.html' },
-  { id: 'chat', label: 'Gênio IA', icon: '✨', href: './chat.html' },
+  { id: 'chat', label: 'Tutor IA', icon: '✨', href: './chat.html' },
+  { id: 'foco', label: 'Modo Foco', icon: '🎯', href: './foco.html' },
 ];
 
 export function obterFerramentasRapidas() {
@@ -127,11 +137,12 @@ function renderSidebarHtml(paginaAtiva) {
       <div class="vp-nav-group-label">${grupo.titulo}</div>
       ${grupo.itens.map(item => `
         <a
-          class="nav-item ${paginaAtiva === item.id ? 'active' : ''}"
-          href="${item.href}"
+          class="nav-item ${paginaAtiva === item.id ? 'active' : ''} ${item.disabled ? 'nav-item-disabled' : ''}"
+          href="${item.disabled ? '#' : item.href}"
           ${item.recurso ? `data-recurso="${item.recurso}"` : ''}
           title="${item.label}"
           aria-current="${paginaAtiva === item.id ? 'page' : 'false'}"
+          ${item.disabled ? 'aria-disabled="true" tabindex="-1" onclick="return false;"' : ''}
         >
           <span class="vp-nav-icon" aria-hidden="true">${item.icon}</span>
           <span class="vp-nav-label">${item.label}</span>

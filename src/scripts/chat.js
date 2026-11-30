@@ -38,6 +38,23 @@ let enviando = false;
 let conversaAtualId = null;
 let planoInfo = { nome: 'free', ordem: 0, isUltimate: false };
 
+// ── Tutor IA 2.0 — Contexto do aluno e seletor de vestibular ─────────────────
+const VESTIBULARES_DISPONIVEIS = [
+  { id: 'enem',     label: 'ENEM' },
+  { id: 'fuvest',   label: 'FUVEST' },
+  { id: 'unicamp',  label: 'UNICAMP' },
+  { id: 'unesp',    label: 'UNESP' },
+  { id: 'pucsp',    label: 'PUC-SP' },
+  { id: 'famerp',   label: 'FAMERP' },
+  { id: 'unifesp',  label: 'UNIFESP' },
+  { id: 'mackenzie',label: 'Mackenzie' },
+  { id: 'ita',      label: 'ITA' },
+];
+
+const LS_VESTIBULAR_KEY = 'vp_tutor_vestibular';
+let vestibularAtivo = localStorage.getItem(LS_VESTIBULAR_KEY) || 'enem';
+let contextoAluno = null; // carregado assincronamente
+
 const STORAGE_HISTORICO_KEY = 'vestibular_chat_sessoes';
 
 // Mapeamento padrão de ícones para matérias escolares comuns
@@ -89,6 +106,12 @@ async function iniciar() {
   planoInfo = await obterPlanoUsuario(userId);
   aplicarBadgePlanoHeader();
 
+  // Carrega contexto do aluno (assíncrono, não bloqueia UI)
+  carregarContextoAluno(userId).then(ctx => { contextoAluno = ctx; }).catch(() => {});
+
+  // Injeta seletor de vestibular no header do chat
+  injetarSeletorVestibular();
+
   // Carrega matérias e saldo de uso paralelamente
   let materias = null;
   try {
@@ -126,6 +149,174 @@ async function iniciar() {
 
   iniciarNotificacoes(userId);
   iniciarBusca();
+}
+
+// ── Contexto do aluno ──────────────────────────────────────────────────────────
+async function carregarContextoAluno(uid) {
+  try {
+    const { data: objetivo } = await supabase
+      .from('objetivos')
+      .select('vestibular, curso, data_prova')
+      .eq('user_id', uid)
+      .maybeSingle();
+
+    const { data: sessoes } = await supabase
+      .from('sessoes_estudo')
+      .select('materia_id, duracao_minutos, acertou, tipo')
+      .eq('user_id', uid)
+      .order('criado_em', { ascending: false })
+      .limit(50);
+
+    const mapaMaterias = {};
+    (sessoes || []).forEach(s => {
+      if (!s.materia_id) return;
+      if (!mapaMaterias[s.materia_id]) mapaMaterias[s.materia_id] = { acertos: 0, total: 0 };
+      mapaMaterias[s.materia_id].total++;
+      if (s.acertou) mapaMaterias[s.materia_id].acertos++;
+    });
+
+    const dificuldades = Object.entries(mapaMaterias)
+      .filter(([_, v]) => v.total >= 3 && v.acertos / v.total < 0.5)
+      .map(([id]) => id)
+      .slice(0, 5);
+
+    if (objetivo?.vestibular) {
+      const id = objetivo.vestibular.toLowerCase().replace(/[^a-z]/g, '');
+      const encontrado = VESTIBULARES_DISPONIVEIS.find(
+        v => v.id === id || v.label.toLowerCase() === objetivo.vestibular.toLowerCase()
+      );
+      if (encontrado) {
+        vestibularAtivo = encontrado.id;
+        try { localStorage.setItem(LS_VESTIBULAR_KEY, vestibularAtivo); } catch (_) {}
+        const sel = document.getElementById('tutor-vestibular-select');
+        if (sel) sel.value = vestibularAtivo;
+      }
+    }
+
+    return {
+      vestibular: objetivo?.vestibular || vestibularAtivo,
+      curso: objetivo?.curso || null,
+      data_prova: objetivo?.data_prova || null,
+      plano: planoInfo.nome,
+      dificuldades,
+    };
+  } catch (_) {
+    return null;
+  }
+}
+
+// ── Seletor de vestibular no header ───────────────────────────────────────────
+function injetarSeletorVestibular() {
+  if (document.getElementById('tutor-vestibular-select')) return;
+  const container = filtroContainer?.parentElement;
+  if (!container) return;
+
+  const wrap = document.createElement('div');
+  wrap.className = 'tutor-vestibular-wrap';
+  wrap.style.cssText = 'display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:0.86rem;color:var(--text-secondary);flex-wrap:wrap;';
+
+  const label = document.createElement('label');
+  label.htmlFor = 'tutor-vestibular-select';
+  label.textContent = '🎯 Estudando para:';
+  label.style.fontWeight = '600';
+
+  const select = document.createElement('select');
+  select.id = 'tutor-vestibular-select';
+  select.style.cssText = 'padding:5px 10px;border-radius:var(--radius-md);border:1.5px solid var(--border-color);background:var(--bg-subtle);color:var(--text-primary);font-size:0.86rem;cursor:pointer;';
+
+  VESTIBULARES_DISPONIVEIS.forEach(v => {
+    const opt = document.createElement('option');
+    opt.value = v.id;
+    opt.textContent = v.label;
+    if (v.id === vestibularAtivo) opt.selected = true;
+    select.appendChild(opt);
+  });
+
+  select.addEventListener('change', () => {
+    vestibularAtivo = select.value;
+    try { localStorage.setItem(LS_VESTIBULAR_KEY, vestibularAtivo); } catch (_) {}
+    atualizarIdentificacaoTutor();
+    atualizarSugestoesDinamicas();
+  });
+
+  wrap.appendChild(label);
+  wrap.appendChild(select);
+  container.insertBefore(wrap, container.firstChild);
+
+  atualizarSugestoesDinamicas();
+}
+
+// ── Sugestões dinâmicas por vestibular ────────────────────────────────────────
+const SUGESTOES_POR_VESTIBULAR = {
+  enem: [
+    'Como o ENEM avalia as cinco competências da redação?',
+    'Quais temas são mais cobrados em Ciências da Natureza no ENEM?',
+    'Como resolver questões de interpretação de texto do ENEM?',
+    'Estrutura ideal de uma redação nota 1000 no ENEM.',
+  ],
+  fuvest: [
+    'Como é a 2ª fase da FUVEST? Dicas de preparação.',
+    'Quais conteúdos de Matemática são mais cobrados na FUVEST?',
+    'Critérios de correção da redação FUVEST.',
+    'Como funciona o sistema de pesos da FUVEST por curso?',
+  ],
+  unicamp: [
+    'Como funciona a prova de Redação da UNICAMP?',
+    'Que temas interdisciplinares a UNICAMP costuma cobrar?',
+    'Como a UNICAMP avalia as questões discursivas?',
+    'Dicas para se sair bem na 1ª fase da UNICAMP.',
+  ],
+  unesp: [
+    'Como a UNESP estrutura suas provas? Fases e conteúdos.',
+    'Conteúdos mais cobrados em Química na UNESP.',
+    'Como funciona a redação da UNESP?',
+    'Dicas para Língua Portuguesa na prova da UNESP.',
+  ],
+  pucsp: [
+    'Como é a prova da PUC-SP? Fases e conteúdos.',
+    'A PUC-SP aceita nota do ENEM? Como funciona?',
+    'Dicas de redação para a PUC-SP.',
+    'Quais cursos são mais concorridos na PUC-SP?',
+  ],
+  famerp: [
+    'Como é o vestibular da FAMERP para Medicina?',
+    'Quais matérias têm maior peso na FAMERP?',
+    'Como se preparar para a 2ª fase da FAMERP?',
+    'Dicas de Biologia para o vestibular da FAMERP.',
+  ],
+  unifesp: [
+    'Como é a prova da UNIFESP? Fases e pesos.',
+    'Redação da UNIFESP: como funciona a correção?',
+    'Dicas de Matemática para o vestibular da UNIFESP.',
+    'Como a UNIFESP seleciona candidatos para Medicina?',
+  ],
+  mackenzie: [
+    'Como é o vestibular do Mackenzie?',
+    'O Mackenzie aceita nota do ENEM?',
+    'Quais matérias têm mais peso no vestibular do Mackenzie?',
+    'Dicas de redação para o Mackenzie.',
+  ],
+  ita: [
+    'Como é a prova do ITA? Dificuldade e conteúdos.',
+    'Como se preparar para o ITA? Por onde começar?',
+    'Quais tópicos de Física são mais cobrados no ITA?',
+    'Como funciona a 2ª fase do ITA?',
+  ],
+  default: [
+    'Explique funções do 2º grau passo a passo.',
+    'Como resolver questões de interpretação de texto?',
+    'Estrutura de uma boa redação dissertativa-argumentativa.',
+    'Dicas para memorizar fórmulas de Química.',
+  ],
+};
+
+function atualizarSugestoesDinamicas() {
+  if (!sugestoesGrid) return;
+  const sugestoes = SUGESTOES_POR_VESTIBULAR[vestibularAtivo] || SUGESTOES_POR_VESTIBULAR.default;
+  const btns = sugestoesGrid.querySelectorAll('.sugestao-btn');
+  btns.forEach((btn, i) => {
+    if (sugestoes[i]) btn.dataset.pergunta = sugestoes[i];
+  });
 }
 
 function aplicarBadgePlanoHeader() {
@@ -192,16 +383,18 @@ function selecionarMateriaPorNome(nome) {
 
 // Atualiza o Header e Avatar com a matéria selecionada
 function atualizarIdentificacaoTutor() {
+  const vestLabel = VESTIBULARES_DISPONIVEIS.find(v => v.id === vestibularAtivo)?.label || 'Vestibular+';
+
   if (materiaAtiva.nome) {
-    tutorHeaderTitle.textContent = `Chat com IA · ${materiaAtiva.nome}`;
-    tutorSubCargo.textContent = `Tutor de ${materiaAtiva.nome}`;
+    tutorHeaderTitle.textContent = `Tutor ${vestLabel} · ${materiaAtiva.nome}`;
+    tutorSubCargo.textContent = `Especialista em ${materiaAtiva.nome} para o ${vestLabel}`;
     tutorAvatar.innerHTML = `
       ${materiaAtiva.icone}
       <div class="tutor-avatar-status" title="Tutor de ${materiaAtiva.nome} disponível"></div>
     `;
   } else {
-    tutorHeaderTitle.textContent = 'Chat com IA';
-    tutorSubCargo.textContent = 'Tutor Geral';
+    tutorHeaderTitle.textContent = `Tutor ${vestLabel}`;
+    tutorSubCargo.textContent = `Professor IA especializado em ${vestLabel}`;
     tutorAvatar.innerHTML = `
       🤖
       <div class="tutor-avatar-status" title="Tutor inteligente disponível online"></div>
@@ -1105,7 +1298,8 @@ function renderCarregando() {
   row.className = 'msg-row msg-row-tutor';
   row.id = 'msg-carregando';
 
-  const nomeTutor = materiaAtiva.nome ? `Tutor de ${materiaAtiva.nome}` : 'Tutor';
+  const vestLabel = VESTIBULARES_DISPONIVEIS.find(v => v.id === vestibularAtivo)?.label || 'Vestibular+';
+  const nomeTutor = materiaAtiva.nome ? `Tutor de ${materiaAtiva.nome}` : `Tutor ${vestLabel}`;
   const icone = materiaAtiva.nome ? materiaAtiva.icone : '🤖';
 
   row.innerHTML = `
@@ -1208,6 +1402,13 @@ async function enviarMensagem(mensagem) {
           mensagem,
           historico,
           materia: materiaEnvio || undefined,
+          vestibular: vestibularAtivo || undefined,
+          contexto_aluno: contextoAluno ? {
+            vestibular: contextoAluno.vestibular,
+            curso: contextoAluno.curso,
+            plano: contextoAluno.plano,
+            dificuldades: contextoAluno.dificuldades,
+          } : undefined,
         },
       });
 

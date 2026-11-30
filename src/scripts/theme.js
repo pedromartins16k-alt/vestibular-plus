@@ -19,10 +19,13 @@ function bindThemeToggle() {
   const btn = document.getElementById('theme-toggle');
   if (!btn || btn.dataset.boundTheme === 'true') return;
   btn.dataset.boundTheme = 'true';
-  btn.textContent = (document.documentElement.getAttribute('data-theme') === 'dark') ? '🌙' : '☀️';
+  applyThemePrefs(getSavedThemePrefs());
   btn.addEventListener('click', () => {
-    const current = document.documentElement.getAttribute('data-theme') || 'dark';
-    const next = current === 'dark' ? 'light' : 'dark';
+    const currentMode = getSavedThemePrefs().theme || 'auto';
+    const currentEffective = document.documentElement.getAttribute('data-theme') || 'dark';
+    const next = currentMode === 'auto'
+      ? (currentEffective === 'dark' ? 'light' : 'dark')
+      : (currentMode === 'dark' ? 'light' : 'dark');
     saveThemePrefs({ theme: next });
   });
 }

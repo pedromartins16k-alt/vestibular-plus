@@ -38,6 +38,7 @@ export default defineConfig({
         leituras: resolve(__dirname, 'src/pages/leituras.html'),
         redacao: resolve(__dirname, 'src/pages/redacao.html'),
         cursos: resolve(__dirname, 'src/pages/cursos.html'),
+        foco: resolve(__dirname, 'src/pages/foco.html'),
       }
     }
   },

@@ -1065,6 +1065,7 @@ function atualizarPainelGamificacaoEMeta(perfil, sessoes = []) {
       redacao: '✍️ Redação enviada',
       diagnostico: '🧪 Diagnóstico realizado',
       curso: '🎓 Aula em Meus Cursos',
+      foco: '🎯 Sessão de Foco',
     };
     const recentes = [...sessoes]
       .filter(s => s?.criado_em)

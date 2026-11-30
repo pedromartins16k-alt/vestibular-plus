@@ -30,11 +30,12 @@ export function renderizarSeletorPaletas(container, options = {}) {
         <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;">
           <div>
             <strong style="display:block; font-size:0.98rem;">Tema Base</strong>
-            <span style="font-size:0.8rem; color:var(--text-secondary);">Escolha entre modo escuro ou claro com alto contraste.</span>
+            <span style="font-size:0.8rem; color:var(--text-secondary);">Escolha entre modo claro, escuro ou automático conforme seu sistema.</span>
           </div>
-          <div style="display:flex; gap:8px;">
-            <button type="button" class="btn ${draft.theme === 'dark' ? 'btn-primary' : 'btn-ghost'}" data-pal-theme="dark" style="padding:8px 16px; font-size:0.84rem;">🌙 Escuro</button>
-            <button type="button" class="btn ${draft.theme === 'light' ? 'btn-primary' : 'btn-ghost'}" data-pal-theme="light" style="padding:8px 16px; font-size:0.84rem;">☀️ Claro</button>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn ${draft.theme === 'light' ? 'btn-primary' : 'btn-ghost'}" data-pal-theme="light" style="padding:8px 14px; font-size:0.84rem;">☀️ Claro</button>
+            <button type="button" class="btn ${draft.theme === 'dark' ? 'btn-primary' : 'btn-ghost'}" data-pal-theme="dark" style="padding:8px 14px; font-size:0.84rem;">🌙 Escuro</button>
+            <button type="button" class="btn ${draft.theme === 'auto' ? 'btn-primary' : 'btn-ghost'}" data-pal-theme="auto" style="padding:8px 14px; font-size:0.84rem;">🌗 Automático</button>
           </div>
         </div>
 

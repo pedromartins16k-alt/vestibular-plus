@@ -198,6 +198,12 @@ button, input, select, textarea { font-family: inherit; }
 }
 
 .nav-item-bloqueado:hover .cadeado-mini { transform: scale(1.16) rotate(-4deg); }
+.nav-item-disabled {
+  opacity: 0.45;
+  cursor: default;
+  pointer-events: none;
+  font-style: italic;
+}
 .nav-bloqueado-basic { background: rgba(2, 132, 199, 0.08) !important; border-color: rgba(2, 132, 199, 0.22) !important; color: #0369a1 !important; }
 .nav-bloqueado-pro { background: rgba(var(--color-primary-rgb), 0.09) !important; border-color: rgba(var(--color-primary-rgb), 0.25) !important; color: var(--color-primary-500) !important; }
 .nav-bloqueado-ultimate { background: linear-gradient(135deg, rgba(236, 72, 153, 0.08), rgba(var(--color-primary-rgb), 0.08)) !important; border-color: rgba(236, 72, 153, 0.25) !important; color: #be185d !important; }
