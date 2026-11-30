@@ -78,6 +78,8 @@ async function carregarTodas(userId) {
 function iniciarMenuAvatar() {
   const avatarBtn = document.getElementById('avatar-inicial');
   const dropdown = document.getElementById('user-dropdown');
+  if (!avatarBtn || !dropdown || avatarBtn.dataset.vpAvatarBound === '1') return;
+  avatarBtn.dataset.vpAvatarBound = '1';
   avatarBtn.addEventListener('click', (e) => {
     e.stopPropagation();
     dropdown.classList.toggle('open');

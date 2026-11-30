@@ -60,6 +60,8 @@ function nomeMateria(id) {
 function iniciarMenuAvatar() {
   const avatarBtn = document.getElementById('avatar-inicial');
   const dropdown = document.getElementById('user-dropdown');
+  if (!avatarBtn || !dropdown || avatarBtn.dataset.vpAvatarBound === '1') return;
+  avatarBtn.dataset.vpAvatarBound = '1';
   avatarBtn.addEventListener('click', (e) => { e.stopPropagation(); dropdown.classList.toggle('open'); });
   document.addEventListener('click', (e) => {
     if (!dropdown.contains(e.target) && e.target !== avatarBtn) dropdown.classList.remove('open');

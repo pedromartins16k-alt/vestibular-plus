@@ -286,15 +286,18 @@ export async function iniciarAppShell(opcoes = {}) {
   // Avatar Dropdown
   const avatarBtn = document.getElementById('avatar-inicial');
   const userDropdown = document.getElementById('user-dropdown');
-  avatarBtn?.addEventListener('click', (e) => {
-    e.stopPropagation();
-    userDropdown?.classList.toggle('open');
-  });
-  document.addEventListener('click', (e) => {
-    if (userDropdown && !userDropdown.contains(e.target) && e.target !== avatarBtn) {
-      userDropdown.classList.remove('open');
-    }
-  });
+  if (avatarBtn && userDropdown && avatarBtn.dataset.vpAvatarBound !== '1') {
+    avatarBtn.dataset.vpAvatarBound = '1';
+    avatarBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      userDropdown.classList.toggle('open');
+    });
+    document.addEventListener('click', (e) => {
+      if (!userDropdown.contains(e.target) && e.target !== avatarBtn) {
+        userDropdown.classList.remove('open');
+      }
+    });
+  }
   document.getElementById('logout-btn')?.addEventListener('click', sair);
 
   // Atualiza acesso rápido se usuário personalizar em Perfil

@@ -1,4 +1,5 @@
 import { supabase } from '../lib/supabaseClient.js';
+import { CATALOGO_CURSOS } from '../data/cursos-catalogo.js';
 
 // Busca global (dropdown com resumos, questões, flashcards, vestibulares e assuntos do Treineiro)
 // Chame iniciarBusca() em qualquer página que tenha #busca-input e #busca-dropdown no HTML.
@@ -36,6 +37,16 @@ export function iniciarBusca() {
 async function buscarTudo(termo, dropdown) {
   const filtro = `%${termo}%`;
 
+  const termoLower = termo.toLowerCase();
+  const cursosMatch = CATALOGO_CURSOS
+    .filter(c =>
+      c.titulo.toLowerCase().includes(termoLower)
+      || c.vestibular.toLowerCase().includes(termoLower)
+      || c.instituicao.toLowerCase().includes(termoLower)
+      || c.materias.some(m => m.toLowerCase().includes(termoLower))
+    )
+    .slice(0, 5);
+
   const [resumos, questoes, flashcards, vestibulares, assuntos] = await Promise.all([
     supabase.from('resumos').select('id, titulo').ilike('titulo', filtro).limit(10),
     supabase.from('questoes').select('id, enunciado').ilike('enunciado', filtro).limit(10),
@@ -45,10 +56,11 @@ async function buscarTudo(termo, dropdown) {
   ]);
 
   const grupos = [
+    { titulo: '🎓 Meus Cursos', dados: cursosMatch, texto: c => `${c.emoji} ${c.titulo}`, hrefFn: c => `./cursos.html?curso=${encodeURIComponent(c.id)}` },
     { titulo: '📚 Resumos', dados: resumos.data, texto: r => r.titulo, href: './resumos.html' },
     { titulo: '✅ Questões', dados: questoes.data, texto: q => q.enunciado, href: './questoes.html' },
     { titulo: '🧠 Flashcards', dados: flashcards.data, texto: f => f.frente, href: './flashcards.html' },
-    { titulo: '🎓 Vestibulares', dados: vestibulares.data, texto: v => `${v.nome} — ${v.instituicao}`, href: './vestibulares.html' },
+    { titulo: '🏛️ Vestibulares', dados: vestibulares.data, texto: v => `${v.nome} — ${v.instituicao}`, href: './vestibulares.html' },
     { titulo: '📖 Assuntos do Treineiro', dados: assuntos.data, texto: a => a.titulo, href: './vestibulares.html' },
   ];
 
@@ -64,7 +76,7 @@ async function buscarTudo(termo, dropdown) {
     .filter(g => g.dados && g.dados.length)
     .map(g => `
       <div class="busca-grupo-titulo">${g.titulo}</div>
-      ${g.dados.map(item => `<a class="busca-item" href="${g.href}">${g.texto(item)}</a>`).join('')}
+      ${g.dados.map(item => `<a class="busca-item" href="${g.hrefFn ? g.hrefFn(item) : g.href}">${g.texto(item)}</a>`).join('')}
     `).join('');
   dropdown.classList.add('open');
 }

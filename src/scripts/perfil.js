@@ -94,11 +94,66 @@ iniciarBusca();
 iniciarNotificacoes();
 
 
-// ── Seletor de Paletas de Cores ──
+// ── Seletor de Paletas de Cores & Acesso Rápido ──
 import { renderizarSeletorPaletas } from '../lib/paletteSelector.js';
+import { MENU_GRUPOS, obterFerramentasRapidas, salvarFerramentasRapidas } from './app-shell.js';
+
+function montarAcessoRapido() {
+  const container = document.getElementById('secao-acesso-rapido');
+  if (!container) return;
+
+  const todasFerramentas = MENU_GRUPOS.flatMap(g => g.itens);
+  let selecionadas = new Set(obterFerramentasRapidas().map(t => t.id));
+
+  function render() {
+    container.innerHTML = `
+      <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px;">
+        ${todasFerramentas.map(item => {
+          const ativo = selecionadas.has(item.id);
+          return `
+            <button type="button" class="btn ${ativo ? 'btn-primary' : 'btn-ghost'}" data-quick-id="${item.id}" style="padding:7px 12px; font-size:0.82rem;">
+              ${item.icon} ${item.label}
+            </button>
+          `;
+        }).join('')}
+      </div>
+      <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+        <button type="button" id="btn-salvar-acesso-rapido" class="btn btn-primary" style="font-size:0.84rem; padding:8px 16px;">Salvar Acesso Rápido (${selecionadas.size}/6)</button>
+        <span id="msg-acesso-rapido" style="font-size:0.82rem; color:var(--color-success);"></span>
+      </div>
+    `;
+
+    container.querySelectorAll('[data-quick-id]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.quickId;
+        if (selecionadas.has(id)) {
+          if (selecionadas.size > 1) selecionadas.delete(id);
+        } else {
+          if (selecionadas.size >= 6) {
+            const first = selecionadas.values().next().value;
+            selecionadas.delete(first);
+          }
+          selecionadas.add(id);
+        }
+        render();
+      });
+    });
+
+    container.querySelector('#btn-salvar-acesso-rapido')?.addEventListener('click', () => {
+      salvarFerramentasRapidas(Array.from(selecionadas));
+      window.dispatchEvent(new CustomEvent('vp-quick-tools-changed'));
+      const msg = container.querySelector('#msg-acesso-rapido');
+      if (msg) msg.textContent = 'Atalhos atualizados na barra superior! ✅';
+    });
+  }
+
+  render();
+}
+
 function montarSeletorAparencia() {
   const aparenciaContainer = document.getElementById('secao-aparencia');
   if (aparenciaContainer) renderizarSeletorPaletas(aparenciaContainer);
+  montarAcessoRapido();
 }
 if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', montarSeletorAparencia);

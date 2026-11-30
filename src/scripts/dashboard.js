@@ -974,7 +974,8 @@ function calcularSequencia(datasCriadoEm) {
 function iniciarMenuAvatar() {
   const avatarBtn = document.getElementById('avatar-inicial');
   const userDropdown = document.getElementById('user-dropdown');
-  if (avatarBtn && userDropdown) {
+  if (avatarBtn && userDropdown && avatarBtn.dataset.vpAvatarBound !== '1') {
+    avatarBtn.dataset.vpAvatarBound = '1';
     avatarBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       userDropdown.classList.toggle('open');

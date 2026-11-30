@@ -10,100 +10,158 @@
 <link rel="stylesheet" href="../styles/base.css" />
 <style>
   .page-wrap { padding: 28px 4% 60px; max-width: 1400px; margin: 0 auto; }
-  .page-header { display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:16px; }
-  .cursos-grid { display:grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap:20px; }
-  .curso-card { background:var(--bg-elevated); border:1px solid var(--border-color); border-radius:var(--radius-lg); overflow:hidden; transition:transform .18s, box-shadow .18s; cursor:pointer; }
-  .curso-card:hover { transform:translateY(-3px); box-shadow:0 8px 28px rgba(0,0,0,0.3); }
-  .curso-card-banner { height:120px; display:flex; align-items:center; justify-content:center; font-size:3rem; }
-  .curso-card-body { padding:16px; }
-  .curso-card-vestibular { font-size:0.72rem; font-weight:800; text-transform:uppercase; letter-spacing:0.06em; color:var(--color-primary-400); margin-bottom:6px; }
+  .page-header { display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:16px; margin-bottom:22px; }
+  .filtros-bar { display:flex; gap:10px; flex-wrap:wrap; align-items:center; width:100%; }
+  .cursos-grid { display:grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap:18px; }
+  .curso-card { background:var(--bg-elevated); border:1px solid var(--border-color); border-radius:var(--radius-lg); overflow:hidden; transition:transform .18s, box-shadow .18s, border-color .18s; cursor:pointer; display:flex; flex-direction:column; position:relative; }
+  .curso-card:hover { transform:translateY(-3px); box-shadow:0 10px 28px rgba(0,0,0,0.3); border-color:var(--color-primary-500); }
+  .curso-card-banner { height:106px; display:flex; align-items:center; justify-content:space-between; padding:0 18px; font-size:2.6rem; position:relative; }
+  .curso-card-badges { display:flex; gap:6px; align-items:center; }
+  .curso-badge { font-size:0.7rem; font-weight:700; padding:3px 9px; border-radius:var(--radius-full); background:var(--bg-surface); border:1px solid var(--border-color); color:var(--text-secondary); }
+  .curso-fav-btn { position:absolute; top:10px; right:10px; width:32px; height:32px; border-radius:50%; border:1px solid var(--border-color); background:var(--bg-surface); color:var(--text-primary); cursor:pointer; display:flex; align-items:center; justify-content:center; font-size:0.95rem; transition:transform .15s; z-index:2; }
+  .curso-fav-btn:hover { transform:scale(1.1); }
+  .curso-card-body { padding:16px; flex:1; display:flex; flex-direction:column; }
+  .curso-card-vestibular { font-size:0.72rem; font-weight:800; text-transform:uppercase; letter-spacing:0.06em; color:var(--color-primary-400); margin-bottom:4px; }
   .curso-card-titulo { font-size:1rem; font-weight:700; margin:0 0 6px; line-height:1.3; }
-  .curso-card-desc { font-size:0.8rem; color:var(--text-secondary); margin:0 0 12px; line-height:1.45; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
-  .curso-card-footer { display:flex; justify-content:space-between; align-items:center; }
-  .curso-card-progress-wrap { flex:1; margin-right:12px; }
-  .curso-card-progress-label { font-size:0.72rem; color:var(--text-secondary); margin-bottom:3px; }
-  .curso-card-progress-bar { height:5px; background:var(--border-color); border-radius:var(--radius-full); overflow:hidden; }
+  .curso-card-desc { font-size:0.8rem; color:var(--text-secondary); margin:0 0 12px; line-height:1.45; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; flex:1; }
+  .curso-card-meta { display:flex; gap:10px; font-size:0.73rem; color:var(--text-secondary); margin-bottom:12px; flex-wrap:wrap; }
+  .curso-card-footer { display:flex; justify-content:space-between; align-items:center; gap:10px; padding-top:10px; border-top:1px solid var(--border-color); }
+  .curso-card-progress-wrap { flex:1; }
+  .curso-card-progress-label { font-size:0.72rem; color:var(--text-secondary); margin-bottom:4px; }
+  .curso-card-progress-bar { height:6px; background:var(--border-color); border-radius:var(--radius-full); overflow:hidden; }
   .curso-card-progress-fill { height:100%; background:var(--gradient-primary); border-radius:var(--radius-full); transition:width .4s; }
   .curso-card-btn { font-size:0.78rem; padding:7px 14px; white-space:nowrap; }
-  /* Modal */
-  .vp-modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,0.65); z-index:1000; display:flex; align-items:center; justify-content:center; padding:20px; }
-  .vp-modal-box { background:var(--bg-elevated); border:1px solid var(--border-color); border-radius:var(--radius-xl); width:100%; max-width:760px; max-height:90vh; display:flex; flex-direction:column; }
-  .vp-modal-header { display:flex; justify-content:space-between; align-items:center; padding:20px 24px; border-bottom:1px solid var(--border-color); }
+
+  .continuar-hero { background:var(--bg-elevated); border:1px solid var(--color-primary-500); border-radius:var(--radius-lg); padding:18px 22px; margin-bottom:26px; display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; }
+
+  /* Modal Sala de Aula */
+  .vp-modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,0.72); backdrop-filter:blur(5px); z-index:1000; display:flex; align-items:center; justify-content:center; padding:16px; }
+  .vp-modal-box { background:var(--bg-elevated); border:1px solid var(--border-color); border-radius:var(--radius-xl); width:100%; max-width:1040px; max-height:92vh; display:flex; flex-direction:column; overflow:hidden; }
+  .vp-modal-header { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:16px 22px; border-bottom:1px solid var(--border-color); flex-wrap:wrap; }
+  .vp-modal-grid { display:grid; grid-template-columns: 360px 1fr; overflow:hidden; flex:1; min-height:0; }
+  .vp-modal-sidebar { border-right:1px solid var(--border-color); padding:18px; overflow-y:auto; }
+  .vp-modal-stage { padding:22px; overflow-y:auto; background:var(--bg-surface); }
+
   /* Módulos */
-  .modulo-item { border:1px solid var(--border-color); border-radius:var(--radius-md); overflow:hidden; margin-bottom:8px; }
-  .modulo-header { padding:12px 16px; display:flex; justify-content:space-between; align-items:center; cursor:pointer; background:var(--bg-card); }
+  .modulo-item { border:1px solid var(--border-color); border-radius:var(--radius-md); overflow:hidden; margin-bottom:8px; background:var(--bg-surface); }
+  .modulo-header { padding:11px 14px; display:flex; justify-content:space-between; align-items:center; cursor:pointer; gap:8px; }
   .modulo-header:hover { background:var(--glass-bg); }
-  .modulo-aulas { padding:8px 16px; display:none; flex-direction:column; gap:4px; }
+  .modulo-aulas { padding:6px 8px 8px; display:none; flex-direction:column; gap:4px; border-top:1px solid var(--border-color); }
   .modulo-aulas.open { display:flex; }
-  .aula-item { display:flex; align-items:center; gap:10px; padding:8px 10px; border-radius:var(--radius-sm); font-size:0.85rem; cursor:pointer; transition:background .15s; }
+  .aula-item { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:8px 10px; border-radius:var(--radius-sm); font-size:0.82rem; cursor:pointer; transition:background .15s; }
   .aula-item:hover { background:var(--glass-bg); }
-  .aula-status { font-size:0.9rem; }
+  .aula-item.ativa { background:rgba(var(--color-primary-rgb), 0.16); border:1px solid rgba(var(--color-primary-rgb), 0.45); font-weight:600; }
+  .aula-item-left { display:flex; align-items:center; gap:8px; min-width:0; }
+  .aula-status { font-size:0.9rem; flex-shrink:0; }
+
+  /* Exercício na sala */
+  .aula-quiz-alt { width:100%; text-align:left; padding:10px 12px; border-radius:var(--radius-sm); border:1px solid var(--border-color); background:var(--bg-elevated); color:var(--text-primary); cursor:pointer; font-size:0.84rem; transition:border-color .15s, background .15s; margin-bottom:8px; display:flex; gap:8px; }
+  .aula-quiz-alt:hover { border-color:var(--color-primary-500); }
+  .aula-quiz-alt.correta { border-color:var(--color-success); background:rgba(32,164,119,0.16); }
+  .aula-quiz-alt.errada { border-color:var(--color-danger); background:rgba(239,68,68,0.14); }
+
+  @media (max-width:900px) {
+    .vp-modal-grid { grid-template-columns:1fr; overflow-y:auto; }
+    .vp-modal-sidebar { border-right:none; border-bottom:1px solid var(--border-color); max-height:300px; }
+  }
   @media (max-width:640px) { .page-header { flex-direction:column; } .cursos-grid { grid-template-columns:1fr; } }
 </style>
 </head>
 <body>
 
 <div class="page-wrap">
-  <!-- HEADER DA PÁGINA -->
-  <div class="page-header" style="margin-bottom:28px;">
+  <div class="page-header">
     <div>
       <h1 style="font-size:1.6rem;font-weight:800;margin:0 0 4px;">🎓 Meus Cursos</h1>
-      <p style="color:var(--text-secondary);margin:0;font-size:0.9rem;">Prepare-se para o vestibular com cursos completos e organizados por banca</p>
+      <p style="color:var(--text-secondary);margin:0;font-size:0.9rem;">Preparatórios completos por banca e universidade, com módulos, subtópicos, resumos e prática integrada.</p>
     </div>
-    <div style="display:flex;gap:10px;flex-wrap:wrap;">
-      <div style="position:relative;">
-        <input type="text" id="busca-curso" class="input-field" placeholder="🔎 Buscar curso..." style="min-width:220px;" />
-      </div>
-      <select id="filtro-vestibular" class="input-field" style="min-width:160px;">
-        <option value="">Todos os vestibulares</option>
+
+    <div class="filtros-bar">
+      <input type="text" id="busca-curso" class="input-field" placeholder="🔎 Buscar curso, faculdade ou matéria..." style="min-width:230px; flex:1;" />
+      <select id="filtro-vestibular" class="input-field" style="min-width:165px;">
+        <option value="">Todos vestibulares</option>
         <option value="enem">ENEM</option>
         <option value="fuvest">FUVEST / USP</option>
         <option value="unicamp">UNICAMP</option>
         <option value="unesp">UNESP</option>
-        <option value="puc-sp">PUC-SP</option>
-        <option value="mackenzie">Mackenzie</option>
-        <option value="fgv">FGV</option>
-        <option value="insper">Insper</option>
         <option value="unifesp">UNIFESP</option>
         <option value="ita">ITA</option>
         <option value="santa-casa">Santa Casa SP</option>
         <option value="fmabc">FMABC</option>
+        <option value="fgv">FGV</option>
+        <option value="insper">Insper</option>
+        <option value="puc-sp">PUC-SP</option>
+        <option value="puc-campinas">PUC-Campinas</option>
+        <option value="mackenzie">Mackenzie</option>
       </select>
-      <select id="filtro-status" class="input-field">
-        <option value="">Todos</option>
+      <select id="filtro-categoria" class="input-field" style="min-width:155px;">
+        <option value="">Todas categorias</option>
+        <option value="ENEM & Geral">ENEM & Geral</option>
+        <option value="Vestibular Público">Vestibular Público</option>
+        <option value="Medicina">Medicina</option>
+        <option value="Engenharia & Exatas">Engenharia & Exatas</option>
+        <option value="Negócios & Direito">Negócios & Direito</option>
+        <option value="Privadas SP">Privadas SP</option>
+      </select>
+      <select id="filtro-materia" class="input-field" style="min-width:145px;">
+        <option value="">Todas matérias</option>
+        <option value="Redação">Redação</option>
+        <option value="Português">Português</option>
+        <option value="Matemática">Matemática</option>
+        <option value="Física">Física</option>
+        <option value="Química">Química</option>
+        <option value="Biologia">Biologia</option>
+        <option value="História">História</option>
+        <option value="Geografia">Geografia</option>
+        <option value="Inglês">Inglês</option>
+      </select>
+      <select id="filtro-status" class="input-field" style="min-width:140px;">
+        <option value="">Todos status</option>
+        <option value="minha-lista">Minha Lista</option>
         <option value="em-andamento">Em andamento</option>
+        <option value="favoritos">Favoritos</option>
         <option value="disponivel">Disponíveis</option>
         <option value="concluido">Concluídos</option>
       </select>
     </div>
   </div>
 
-  <!-- CURSOS EM ANDAMENTO -->
-  <section id="sec-em-andamento" style="margin-bottom:36px;">
-    <h2 style="font-size:1rem;font-weight:800;text-transform:uppercase;letter-spacing:0.06em;color:var(--text-secondary);margin:0 0 14px;">📖 Em andamento</h2>
-    <div class="cursos-grid" id="grid-em-andamento">
-      <!-- injetado por cursos.js -->
-    </div>
+  <!-- CONTINUAR DE ONDE PAROU -->
+  <section id="sec-continuar" style="display:none;"></section>
+
+  <!-- CURSOS EM ANDAMENTO / MINHA LISTA -->
+  <section id="sec-em-andamento" style="margin-bottom:32px; display:none;">
+    <h2 style="font-size:0.95rem;font-weight:800;text-transform:uppercase;letter-spacing:0.06em;color:var(--text-secondary);margin:0 0 14px;">📖 Minha Lista & Em Andamento</h2>
+    <div class="cursos-grid" id="grid-em-andamento"></div>
   </section>
 
-  <!-- CATÁLOGO DE CURSOS -->
+  <!-- RECOMENDADOS PARA O OBJETIVO -->
+  <section id="sec-recomendados" style="margin-bottom:32px; display:none;">
+    <h2 style="font-size:0.95rem;font-weight:800;text-transform:uppercase;letter-spacing:0.06em;color:var(--text-secondary);margin:0 0 14px;">✨ Recomendados para seu objetivo</h2>
+    <div class="cursos-grid" id="grid-recomendados"></div>
+  </section>
+
+  <!-- CATÁLOGO COMPLETO -->
   <section id="sec-catalogo">
-    <h2 style="font-size:1rem;font-weight:800;text-transform:uppercase;letter-spacing:0.06em;color:var(--text-secondary);margin:0 0 14px;">🏛️ Catálogo de Cursos</h2>
-    <div class="cursos-grid" id="grid-catalogo">
-      <!-- injetado por cursos.js -->
-    </div>
+    <h2 style="font-size:0.95rem;font-weight:800;text-transform:uppercase;letter-spacing:0.06em;color:var(--text-secondary);margin:0 0 14px;">🏛️ Catálogo de Cursos</h2>
+    <div class="cursos-grid" id="grid-catalogo"></div>
   </section>
 
-  <!-- MODAL DE CURSO (overlay) -->
+  <!-- MODAL DO CURSO / SALA DE AULA -->
   <div class="vp-modal-overlay" id="modal-curso-overlay" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="modal-curso-titulo">
     <div class="vp-modal-box" id="modal-curso-box">
       <div class="vp-modal-header">
-        <h2 id="modal-curso-titulo" style="font-size:1.2rem;font-weight:800;margin:0;"></h2>
-        <button type="button" id="modal-curso-fechar" class="vp-icon-btn" aria-label="Fechar">✕</button>
+        <div style="min-width:0; flex:1;">
+          <h2 id="modal-curso-titulo" style="font-size:1.15rem;font-weight:800;margin:0;"></h2>
+          <div id="modal-curso-sub" style="font-size:0.78rem;color:var(--text-secondary);margin-top:2px;"></div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <button type="button" id="modal-btn-lista" class="btn btn-ghost" style="font-size:0.78rem;padding:6px 12px;"></button>
+          <button type="button" id="modal-btn-favorito" class="btn btn-ghost" style="font-size:0.78rem;padding:6px 12px;"></button>
+          <button type="button" id="modal-curso-fechar" class="vp-icon-btn" aria-label="Fechar">✕</button>
+        </div>
       </div>
-      <div id="modal-curso-body" style="padding:0 24px 24px;overflow-y:auto;max-height:70vh;">
-        <!-- injetado dinamicamente -->
-      </div>
+      <div id="modal-curso-body" style="display:flex;flex:1;min-height:0;overflow:hidden;"></div>
     </div>
   </div>
 </div>
