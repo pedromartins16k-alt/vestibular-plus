@@ -18,12 +18,26 @@ function escaparHtml(str) {
     .replace(/"/g, '&quot;');
 }
 
+function estaBlocoCursosVisivel() {
+  try {
+    const prefs = JSON.parse(localStorage.getItem('vp_dash_blocos') || '{}');
+    return prefs.cursos !== false;
+  } catch {
+    return true;
+  }
+}
+
 function carregarCursosDash() {
   try {
     const progresso = carregarProgressoCursos();
     const sec = document.getElementById('sec-cursos-andamento');
     const grid = document.getElementById('dash-cursos-grid');
     if (!sec || !grid) return;
+
+    if (!estaBlocoCursosVisivel()) {
+      sec.style.display = 'none';
+      return;
+    }
 
     const ativos = CATALOGO_CURSOS
       .map(curso => ({ curso, stats: calcularEstatisticasCurso(curso, progresso) }))
@@ -93,6 +107,8 @@ function carregarCursosDash() {
     console.warn('[dashboard] Erro ao carregar cursos em andamento:', e);
   }
 }
+
+window.addEventListener('vp-dash-blocos-changed', carregarCursosDash);
 
 if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', () => {

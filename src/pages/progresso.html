@@ -28,6 +28,17 @@
   .prog-fill { height: 100%; border-radius: var(--radius-full); transition: width .6s ease; }
   .progresso-meta { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: .8rem; color: var(--text-secondary); }
 
+  .conquistas-header { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:14px; flex-wrap:wrap; }
+  .conquistas-badge { font-size:.8rem; font-weight:700; padding:4px 12px; border-radius:var(--radius-full); background:rgba(var(--color-primary-rgb),0.14); color:var(--color-primary-400); }
+  .conquistas-grid { display:grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap:12px; }
+  .conquista-card { padding:16px 12px; text-align:center; display:flex; flex-direction:column; align-items:center; gap:6px; transition:transform .15s, border-color .15s; }
+  .conquista-card.desbloqueada { border-color:rgba(var(--color-primary-rgb),0.45); }
+  .conquista-card.bloqueada { opacity:.42; filter:grayscale(0.9); }
+  .conquista-icone { font-size:1.85rem; line-height:1; }
+  .conquista-nome { font-weight:700; font-size:.86rem; line-height:1.25; }
+  .conquista-desc { font-size:.74rem; color:var(--text-secondary); line-height:1.35; }
+  .conquista-xp { font-size:.74rem; font-weight:700; color:var(--color-primary-400); margin-top:auto; }
+
   .empty-state { text-align: center; padding: 60px 20px; color: var(--text-secondary); }
 </style>
 </head>
@@ -50,6 +61,16 @@
       <h2 style="font-size:1.15rem;font-weight:800;margin-bottom:14px;">🎓 Progresso em Meus Cursos</h2>
       <div class="progresso-lista" id="progresso-cursos-lista">
         <p class="empty-state">Carregando cursos...</p>
+      </div>
+    </div>
+
+    <div style="margin-top:34px;" id="sec-conquistas">
+      <div class="conquistas-header">
+        <h2 style="font-size:1.15rem;font-weight:800;margin:0;">🏆 Minhas Conquistas</h2>
+        <span class="conquistas-badge" id="conquistas-resumo-badge">—</span>
+      </div>
+      <div class="conquistas-grid" id="progresso-conquistas-grid">
+        <p class="empty-state" style="grid-column:1/-1;">Carregando conquistas...</p>
       </div>
     </div>
   </div>

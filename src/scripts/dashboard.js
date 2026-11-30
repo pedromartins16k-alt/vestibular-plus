@@ -1184,11 +1184,10 @@ function salvarPreferenciasBlocos(prefs) {
 function aplicarVisibilidadeBlocos(prefs) {
   DASH_BLOCOS_CONFIG.forEach(({ id, seletor, padrao }) => {
     const visivel = prefs[id] !== undefined ? prefs[id] : padrao;
-    // Não ocultar blocos que têm display:none gerenciado por lógica própria (ex: sec-cursos-andamento)
-    if (id === 'cursos') return; // gerenciado pelo widget
     const el = document.querySelector(seletor);
     if (el) el.style.display = visivel ? '' : 'none';
   });
+  window.dispatchEvent(new CustomEvent('vp-dash-blocos-changed', { detail: prefs }));
 }
 
 function criarToggleSwitch(id, checked, onChange) {

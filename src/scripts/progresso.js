@@ -6,6 +6,16 @@ import { CATALOGO_CURSOS, carregarCursosNuvem, calcularEstatisticasCurso } from 
 const resumoEl = document.getElementById('progresso-resumo');
 const listaEl = document.getElementById('progresso-lista');
 const cursosListaEl = document.getElementById('progresso-cursos-lista');
+const conquistasGridEl = document.getElementById('progresso-conquistas-grid');
+const conquistasBadgeEl = document.getElementById('conquistas-resumo-badge');
+
+function escaparHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
 
 async function iniciar() {
   const session = await exigirAutenticacao();
@@ -26,15 +36,29 @@ async function iniciar() {
     .select('materia_id, duracao_minutos, tipo')
     .eq('user_id', userId);
 
-  const [resMaterias, resSessoes] = await Promise.all([
+  const promessaConquistas = supabase
+    .from('conquistas')
+    .select('id, nome, descricao, icone, xp_recompensa')
+    .order('xp_recompensa');
+
+  const promessaUsuarioConquistas = supabase
+    .from('usuario_conquistas')
+    .select('conquista_id')
+    .eq('user_id', userId);
+
+  const [resMaterias, resSessoes, resConquistas, resUsuarioConquistas] = await Promise.all([
     promessaMaterias,
     promessaSessoes,
+    promessaConquistas,
+    promessaUsuarioConquistas,
   ]);
 
   if (!materias && resMaterias?.data) {
     materias = resMaterias.data;
     setCache('materias-catalogo', materias, 300);
   }
+
+  renderizarConquistas(resConquistas?.data || [], resUsuarioConquistas?.data || []);
 
   if (!materias || !materias.length) {
     resumoEl.innerHTML = '';
@@ -119,6 +143,41 @@ async function renderizarProgressoCursos() {
       </a>
     `).join('');
   }
+}
+
+function renderizarConquistas(conquistas, conquistasUsuario) {
+  if (!conquistasGridEl) return;
+
+  if (!conquistas.length) {
+    if (conquistasBadgeEl) conquistasBadgeEl.textContent = '0 / 0';
+    conquistasGridEl.innerHTML = `<p class="empty-state" style="grid-column:1/-1;">Nenhuma conquista cadastrada ainda.</p>`;
+    return;
+  }
+
+  const desbloqueadasIds = new Set(conquistasUsuario.map(c => c.conquista_id));
+  const totalDesbloqueadas = conquistas.filter(c => desbloqueadasIds.has(c.id)).length;
+  if (conquistasBadgeEl) {
+    conquistasBadgeEl.textContent = `${totalDesbloqueadas} / ${conquistas.length} desbloqueadas`;
+  }
+
+  // Mostra desbloqueadas primeiro para destaque imediato
+  const ordenadas = [...conquistas].sort((a, b) => {
+    const aOk = desbloqueadasIds.has(a.id) ? 1 : 0;
+    const bOk = desbloqueadasIds.has(b.id) ? 1 : 0;
+    return bOk - aOk || (a.xp_recompensa || 0) - (b.xp_recompensa || 0);
+  });
+
+  conquistasGridEl.innerHTML = ordenadas.map(c => {
+    const ok = desbloqueadasIds.has(c.id);
+    return `
+      <div class="card conquista-card ${ok ? 'desbloqueada' : 'bloqueada'}" title="${escaparHtml(c.descricao || c.nome)}">
+        <span class="conquista-icone">${escaparHtml(c.icone || '🏅')}</span>
+        <span class="conquista-nome">${escaparHtml(c.nome)}</span>
+        ${c.descricao ? `<span class="conquista-desc">${escaparHtml(c.descricao)}</span>` : ''}
+        <span class="conquista-xp">${ok ? '✅ Desbloqueada · ' : '🔒 '}+${Number(c.xp_recompensa || 0)} XP</span>
+      </div>
+    `;
+  }).join('');
 }
 
 iniciar();
