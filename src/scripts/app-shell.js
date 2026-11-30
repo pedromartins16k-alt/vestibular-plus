@@ -13,6 +13,13 @@ import { iniciarNotificacoes } from './notificacoes-global.js';
 import { iniciarBusca } from './busca-global.js';
 import { abrirModalPaletas } from '../lib/paletteSelector.js';
 import { carregarPreferenciasNuvem } from '../lib/themeEngine.js';
+import {
+  lerEstadoFoco,
+  calcularSegundosRestantes,
+  formatarTempoFoco,
+  finalizarEstadoFocoSeConcluido,
+  mostrarNotificacaoFocoGlobal,
+} from '../lib/focoEstado.js';
 
 const ADMIN_USER_ID = '36b9ad91-73ac-45bb-8cbb-f8ad6f16c50d';
 const LS_COLLAPSED_KEY = 'vp_sidebar_collapsed';
@@ -212,6 +219,10 @@ export async function iniciarAppShell(opcoes = {}) {
     </div>
 
     <div class="vp-topbar-actions">
+      <a href="./foco.html" id="vp-foco-pill" class="vp-foco-pill" style="display:none;" title="Modo Foco em andamento — clique para abrir">
+        <span class="vp-foco-pill-dot" aria-hidden="true"></span>
+        <span id="vp-foco-pill-label">🎯 25:00</span>
+      </a>
       <button type="button" id="vp-topbar-palette" class="vp-icon-btn" title="Personalizar paleta de cores" aria-label="Personalizar paleta">🎨</button>
       <button type="button" id="theme-toggle" class="vp-icon-btn" title="Alternar tema claro/escuro" aria-label="Alternar tema">🌙</button>
 
@@ -317,7 +328,8 @@ export async function iniciarAppShell(opcoes = {}) {
     if (navQuick) navQuick.innerHTML = renderQuickAccessHtml();
   });
 
-  // Busca & Notificações & Perfil/Cadeados
+  // Busca & Indicador Global de Modo Foco & Notificações & Perfil/Cadeados
+  iniciarIndicadorFocoGlobal(paginaAtiva);
   iniciarBusca();
   try {
     const { data: { session } } = await supabase.auth.getSession();
@@ -342,4 +354,71 @@ export async function iniciarAppShell(opcoes = {}) {
       if (avatarBtn) avatarBtn.textContent = nome.trim()[0]?.toUpperCase() || 'A';
     }
   } catch (_) {}
+}
+
+function iniciarIndicadorFocoGlobal(paginaAtiva) {
+  const pill = document.getElementById('vp-foco-pill');
+  const label = document.getElementById('vp-foco-pill-label');
+  if (!pill || !label) return;
+
+  let intervalId = null;
+
+  function atualizar() {
+    const estado = lerEstadoFoco();
+    if (!estado) {
+      pill.style.display = 'none';
+      if (intervalId) {
+        clearInterval(intervalId);
+        intervalId = null;
+      }
+      return;
+    }
+
+    // Na própria página foco.html o gerenciador principal trata a conclusão e o display grande já está visível
+    if (paginaAtiva === 'foco') {
+      pill.style.display = 'none';
+      return;
+    }
+
+    const restante = calcularSegundosRestantes(estado);
+    if (!estado.pausado && restante <= 0) {
+      const resultado = finalizarEstadoFocoSeConcluido(estado);
+      pill.style.display = 'none';
+      if (intervalId) {
+        clearInterval(intervalId);
+        intervalId = null;
+      }
+      if (resultado) {
+        const msg = resultado.tipo === 'pausa'
+          ? '🎯 Pausa encerrada! Hora de voltar ao foco!'
+          : `✅ Sessão de ${resultado.minutos} min concluída! Registrada no seu progresso.`;
+        mostrarNotificacaoFocoGlobal(msg);
+      }
+      return;
+    }
+
+    const icone = estado.pausado ? '⏸' : (estado.emPausa ? '☕' : '🎯');
+    const tempoFmt = formatarTempoFoco(restante);
+    const detalhe = estado.topico || estado.materiaNome || '';
+    label.textContent = detalhe ? `${icone} ${tempoFmt} · ${detalhe}` : `${icone} ${tempoFmt}`;
+    pill.title = estado.pausado
+      ? `Modo Foco pausado (${tempoFmt}) — clique para abrir`
+      : `Modo Foco ativo (${tempoFmt}) — clique para abrir`;
+    pill.classList.toggle('pausado', Boolean(estado.pausado));
+    pill.style.display = 'inline-flex';
+
+    if (!estado.pausado && !intervalId) {
+      intervalId = setInterval(atualizar, 1000);
+    } else if (estado.pausado && intervalId) {
+      clearInterval(intervalId);
+      intervalId = null;
+    }
+  }
+
+  window.addEventListener('storage', (e) => {
+    if (!e.key || e.key.includes('vp_foco')) atualizar();
+  });
+  window.addEventListener('vp-foco-estado-changed', atualizar);
+
+  atualizar();
 }

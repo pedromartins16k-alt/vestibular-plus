@@ -613,3 +613,75 @@ button, input, select, textarea { font-family: inherit; }
   .vp-collapse-btn { display: none; }
   .vp-content-wrap { padding: 18px 14px 40px; }
 }
+
+/* ===== Indicador Global do Modo Foco na Topbar ===== */
+.vp-foco-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: var(--radius-full, 999px);
+  background: rgba(var(--color-primary-rgb), 0.14);
+  border: 1.5px solid rgba(var(--color-primary-rgb), 0.38);
+  color: var(--text-primary);
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: transform var(--transition-fast), background var(--transition-fast);
+  font-variant-numeric: tabular-nums;
+}
+#vp-foco-pill-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.vp-foco-pill:hover {
+  transform: translateY(-1px);
+  background: rgba(var(--color-primary-rgb), 0.22);
+}
+.vp-foco-pill.pausado {
+  opacity: 0.8;
+  border-style: dashed;
+}
+.vp-foco-pill-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--color-primary-500, #7c3aed);
+  animation: vpFocoPulse 1.6s ease-in-out infinite;
+}
+.vp-foco-pill.pausado .vp-foco-pill-dot {
+  animation: none;
+  background: var(--color-warning, #f59e0b);
+}
+@keyframes vpFocoPulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.35); opacity: 0.55; }
+}
+
+.vp-foco-toast {
+  position: fixed;
+  bottom: 28px;
+  left: 50%;
+  transform: translateX(-50%) translateY(80px);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-full, 999px);
+  padding: 12px 24px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.28);
+  z-index: 9999;
+  opacity: 0;
+  transition: opacity 0.3s, transform 0.3s;
+  pointer-events: none;
+  white-space: nowrap;
+}
+.vp-foco-toast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}

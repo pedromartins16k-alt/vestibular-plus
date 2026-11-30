@@ -285,6 +285,9 @@
     background: var(--bg-surface);
     color: var(--text-primary);
   }
+  [data-theme='dark'] .foco-select {
+    color-scheme: dark;
+  }
 
   /* Som */
   .foco-som-row {
@@ -370,6 +373,160 @@
     opacity: 1;
     transform: translateX(-50%) translateY(0);
   }
+
+  /* Coluna principal */
+  .foco-main-col {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  .foco-topico-ativo {
+    display: none;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 14px;
+    border-radius: var(--radius-full, 999px);
+    background: rgba(var(--color-primary-rgb), 0.12);
+    border: 1px solid rgba(var(--color-primary-rgb), 0.28);
+    color: var(--text-primary);
+    font-size: 0.84rem;
+    font-weight: 600;
+    max-width: 100%;
+    text-align: center;
+  }
+
+  .foco-atalhos-wrap {
+    width: 100%;
+    border-top: 1px solid var(--border-color);
+    padding-top: 16px;
+    margin-top: 4px;
+    text-align: center;
+  }
+  .foco-atalhos-hint {
+    font-size: 0.78rem;
+    color: var(--text-secondary);
+    margin: 0 0 10px;
+  }
+  .foco-atalhos-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
+  }
+  .foco-atalho-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 6px 12px;
+    border-radius: var(--radius-full, 999px);
+    background: var(--bg-subtle);
+    border: 1px solid var(--border-color);
+    color: var(--text-primary);
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: border-color 0.15s, background 0.15s, transform 0.15s;
+  }
+  .foco-atalho-link:hover {
+    border-color: var(--color-primary-500);
+    background: rgba(var(--color-primary-rgb), 0.1);
+    transform: translateY(-1px);
+  }
+
+  .foco-input-topico {
+    width: 100%;
+    margin-top: 10px;
+    padding: 9px 12px;
+    border-radius: var(--radius-md);
+    border: 1.5px solid var(--border-color);
+    background: var(--bg-subtle);
+    color: var(--text-primary);
+    font-size: 0.88rem;
+    box-sizing: border-box;
+  }
+  .foco-input-topico::placeholder {
+    color: var(--text-secondary);
+    opacity: 0.75;
+  }
+
+  /* Sugestões de estudo */
+  .foco-sugestoes-lista {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .foco-sug-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 14px;
+    border-radius: var(--radius-md, 14px);
+    background: var(--bg-subtle);
+    border: 1px solid var(--border-color);
+    transition: border-color 0.15s;
+  }
+  .foco-sug-item:hover {
+    border-color: rgba(var(--color-primary-rgb), 0.45);
+  }
+  .foco-sug-info {
+    min-width: 0;
+    flex: 1;
+  }
+  .foco-sug-tag {
+    display: inline-block;
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--color-primary-400, #a78bfa);
+    margin-bottom: 3px;
+  }
+  .foco-sug-titulo {
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin: 0 0 2px;
+  }
+  .foco-sug-desc {
+    font-size: 0.78rem;
+    color: var(--text-secondary);
+    margin: 0;
+  }
+  .foco-sug-acoes {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .foco-sug-btn {
+    padding: 6px 12px;
+    border-radius: var(--radius-full, 999px);
+    border: 1px solid rgba(var(--color-primary-rgb), 0.4);
+    background: rgba(var(--color-primary-rgb), 0.14);
+    color: var(--text-primary);
+    font-size: 0.78rem;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    text-decoration: none;
+    transition: background 0.15s;
+  }
+  .foco-sug-btn:hover {
+    background: rgba(var(--color-primary-rgb), 0.25);
+  }
+  .foco-sug-btn.primario {
+    background: var(--gradient-primary);
+    border-color: transparent;
+    color: #fff;
+  }
+  @media (max-width: 560px) {
+    .foco-sug-item {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+  }
 </style>
 </head>
 <body>
@@ -378,7 +535,7 @@
 
   <div class="foco-header">
     <h1>🎯 Modo Foco</h1>
-    <p>Concentre-se em blocos de tempo e estude com mais eficiência para o vestibular.</p>
+    <p>Escolha o que estudar, ligue o cronômetro e navegue pela plataforma sem interromper seu foco.</p>
   </div>
 
   <!-- Banner de pausa -->
@@ -386,41 +543,65 @@
 
   <div class="foco-grid">
 
-    <!-- Timer principal -->
-    <div class="foco-timer-card">
+    <div class="foco-main-col">
+      <!-- Timer principal -->
+      <div class="foco-timer-card">
 
-      <!-- Seletor de duração -->
-      <div class="foco-duracoes">
-        <button class="btn-duracao active" data-duracao="25">25 min</button>
-        <button class="btn-duracao" data-duracao="50">50 min</button>
-        <button class="btn-duracao" data-duracao="90">90 min</button>
+        <!-- Seletor de duração -->
+        <div class="foco-duracoes">
+          <button class="btn-duracao active" data-duracao="25">25 min</button>
+          <button class="btn-duracao" data-duracao="50">50 min</button>
+          <button class="btn-duracao" data-duracao="90">90 min</button>
+        </div>
+
+        <!-- Personalizado -->
+        <div class="foco-custom">
+          <label for="foco-custom-min">Personalizado:</label>
+          <input type="number" id="foco-custom-min" min="1" max="240" placeholder="min" />
+          <button class="btn-duracao" id="btn-custom-duracao" style="border-radius: var(--radius-md);">Usar</button>
+        </div>
+
+        <!-- Círculo SVG de progresso -->
+        <div class="foco-ring-wrap">
+          <svg class="foco-ring" width="220" height="220" viewBox="0 0 200 200" aria-hidden="true">
+            <circle class="foco-ring-bg"       cx="100" cy="100" r="90" />
+            <circle class="foco-ring-progress" cx="100" cy="100" r="90" id="foco-progress-circle" />
+          </svg>
+          <span id="foco-timer-display">25:00</span>
+        </div>
+
+        <p class="foco-status-label" id="foco-status-label">Pronto para começar</p>
+        <div class="foco-topico-ativo" id="foco-topico-ativo"></div>
+
+        <!-- Controles -->
+        <div class="foco-controls">
+          <button class="btn btn-primary-foco" id="btn-iniciar">▶ Iniciar</button>
+          <button class="btn btn-ghost-foco"   id="btn-pausar"  style="display:none;">⏸ Pausar</button>
+          <button class="btn btn-ghost-foco"   id="btn-reset"   style="display:none;">↺ Resetar</button>
+        </div>
+
+        <!-- Atalhos contínuos -->
+        <div class="foco-atalhos-wrap">
+          <p class="foco-atalhos-hint">💡 O cronômetro continua ativo na barra superior se você abrir outra área para estudar:</p>
+          <div class="foco-atalhos-links">
+            <a href="./cursos.html" class="foco-atalho-link">🎓 Meus Cursos</a>
+            <a href="./questoes.html" class="foco-atalho-link">✅ Questões</a>
+            <a href="./resumos.html" class="foco-atalho-link">📚 Resumos</a>
+            <a href="./flashcards.html" class="foco-atalho-link">🧠 Flashcards</a>
+            <a href="./redacao.html" class="foco-atalho-link">✍️ Redação</a>
+            <a href="./chat.html" class="foco-atalho-link">✨ Tutor IA</a>
+          </div>
+        </div>
+
       </div>
 
-      <!-- Personalizado -->
-      <div class="foco-custom">
-        <label for="foco-custom-min">Personalizado:</label>
-        <input type="number" id="foco-custom-min" min="1" max="240" placeholder="min" />
-        <button class="btn-duracao" id="btn-custom-duracao" style="border-radius: var(--radius-md);">Usar</button>
+      <!-- O que estudar agora -->
+      <div class="foco-card" id="foco-sugestoes-card">
+        <p class="foco-card-title">✨ O que estudar agora</p>
+        <div class="foco-sugestoes-lista" id="foco-sugestoes-lista">
+          <p class="foco-hist-vazio">Carregando recomendações para você...</p>
+        </div>
       </div>
-
-      <!-- Círculo SVG de progresso -->
-      <div class="foco-ring-wrap">
-        <svg class="foco-ring" width="220" height="220" viewBox="0 0 200 200" aria-hidden="true">
-          <circle class="foco-ring-bg"       cx="100" cy="100" r="90" />
-          <circle class="foco-ring-progress" cx="100" cy="100" r="90" id="foco-progress-circle" />
-        </svg>
-        <span id="foco-timer-display">25:00</span>
-      </div>
-
-      <p class="foco-status-label" id="foco-status-label">Pronto para começar</p>
-
-      <!-- Controles -->
-      <div class="foco-controls">
-        <button class="btn btn-primary-foco" id="btn-iniciar">▶ Iniciar</button>
-        <button class="btn btn-ghost-foco"   id="btn-pausar"  style="display:none;">⏸ Pausar</button>
-        <button class="btn btn-ghost-foco"   id="btn-reset"   style="display:none;">↺ Resetar</button>
-      </div>
-
     </div>
 
     <!-- Painel lateral -->
@@ -440,12 +621,20 @@
         </div>
       </div>
 
-      <!-- Matéria -->
+      <!-- Matéria e tópico -->
       <div class="foco-card">
-        <p class="foco-card-title">📚 Estudando</p>
-        <select id="foco-materia" class="foco-select">
+        <p class="foco-card-title">📚 O que vou estudar</p>
+        <select id="foco-materia" class="foco-select" aria-label="Matéria da sessão">
           <option value="">Sem matéria específica</option>
         </select>
+        <input
+          type="text"
+          id="foco-topico"
+          class="foco-input-topico"
+          maxlength="80"
+          placeholder="Ex.: Funções do 2º grau · Lista FUVEST"
+          aria-label="Tópico ou meta desta sessão"
+        />
       </div>
 
       <!-- Som ambiente -->
@@ -459,7 +648,7 @@
           </label>
         </div>
         <p style="font-size:0.78rem; color:var(--text-secondary); margin-top:8px; margin-bottom:0;">
-          Som gerado localmente. Nenhum arquivo externo baixado.
+          Ativo enquanto você permanece nesta aba. Nenhum arquivo externo baixado.
         </p>
       </div>
 
