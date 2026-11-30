@@ -104,17 +104,37 @@ async function carregarMateriaisAcervo(vestibular?: string, materia?: string, te
     const exams = await get("vestibulares?select=id,nome,instituicao,link_edital,link_oficial&limit=100");
     const alvo = normalizar(vestibular);
     const exam = exams.find((v: any) => normalizar(String(v.nome || "")).includes(alvo) || normalizar(String(v.instituicao || "")).includes(alvo));
-    if (!exam) return `Vestibular "${vestibular}" não encontrado no cadastro local. Não há edital verificado no banco.`;
-    const links = [exam.link_edital && `Edital cadastrado: ${exam.link_edital}`, exam.link_oficial && `Página oficial cadastrada: ${exam.link_oficial}`].filter(Boolean);
-    const mappings = await get(`vestibular_conteudo?select=tipo,referencia_id&vestibular_id=eq.${encodeURIComponent(exam.id)}&limit=500`);
+    const links = exam ? [exam.link_edital && `Edital cadastrado: ${exam.link_edital}`, exam.link_oficial && `Página oficial cadastrada: ${exam.link_oficial}`].filter(Boolean) : [];
+    const mappings = exam
+      ? await get(`vestibular_conteudo?select=tipo,referencia_id&vestibular_id=eq.${encodeURIComponent(exam.id)}&limit=500`)
+      : [];
     const ids = (tipo: string) => [...new Set(mappings.filter((m: any) => m.tipo === tipo).map((m: any) => m.referencia_id))].slice(0, 80);
     const resumoIds = ids("resumo");
     const questaoIds = ids("questao");
     const inList = (values: string[]) => `(${values.join(",")})`;
-    const [resumos, questoes] = await Promise.all([
+    let [resumos, questoes] = await Promise.all([
       resumoIds.length ? get(`resumos?select=id,materia_id,titulo,conteudo,fonte&id=in.${inList(resumoIds)}`) : [],
       questaoIds.length ? get(`questoes?select=id,materia_id,enunciado,alternativas,resposta_correta,comentario,fonte,ano&id=in.${inList(questaoIds)}`) : [],
     ]);
+
+    // Vestibulares sem mapeamento confiável ainda aproveitam o acervo geral, filtrado pela matéria.
+    if (!exam || (!resumos.length && !questoes.length)) {
+      const materiasGeral = await get("materias?select=id,nome&limit=100");
+      const termoMateria = materia ? normalizar(materia) : "";
+      const materiaGeral = termoMateria
+        ? materiasGeral.find((m: any) => normalizar(String(m.nome || "")) === termoMateria || normalizar(String(m.nome || "")).includes(termoMateria))
+        : null;
+      const filtroMateria = materiaGeral ? `&materia_id=eq.${encodeURIComponent(materiaGeral.id)}` : "";
+      const limiteGeral = materiaGeral ? 100 : 12;
+      const [resumosGerais, questoesGerais] = await Promise.all([
+        get(`resumos?select=id,materia_id,titulo,conteudo,fonte&order=criado_em.desc&limit=${limiteGeral}${filtroMateria}`),
+        get(`questoes?select=id,materia_id,enunciado,alternativas,resposta_correta,comentario,fonte,ano&order=id.asc&limit=${materiaGeral ? 150 : 8}${filtroMateria}`),
+      ]);
+      const idsResumoExistentes = new Set(resumos.map((x: any) => x.id));
+      const idsQuestaoExistentes = new Set(questoes.map((x: any) => x.id));
+      resumos = [...resumos, ...resumosGerais.filter((x: any) => !idsResumoExistentes.has(x.id))];
+      questoes = [...questoes, ...questoesGerais.filter((x: any) => !idsQuestaoExistentes.has(x.id))];
+    }
     const all = [...resumos, ...questoes];
     const materiaIds = [...new Set(all.map((x: any) => x.materia_id).filter(Boolean))].slice(0, 30);
     const materias = materiaIds.length ? await get(`materias?select=id,nome&id=in.${inList(materiaIds)}`) : [];
@@ -134,7 +154,10 @@ async function carregarMateriaisAcervo(vestibular?: string, materia?: string, te
     const cards = materiaIds.length ? await get(`flashcards?select=materia_id,frente,verso,assunto&materia_id=in.${inList(materiaIds)}&limit=40`) : [];
     const cardsRelevantes = porTema(cards);
     const fs = cardsRelevantes.slice(0, 6).map((c: any) => `[Flashcard | ${nomes.get(c.materia_id) || "Matéria"} | ${c.assunto || ""}] ${String(c.frente || "").slice(0, 160)} → ${String(c.verso || "").slice(0, 260)}`);
-    return [`Vestibular cadastrado: ${exam.nome} — ${exam.instituicao || ""}. Os vínculos do banco identificam materiais relacionados, mas não comprovam que o edital atual foi revisado.`, ...links, ...rs, ...qs, ...fs].join("\n").slice(0, 8500);
+    const avisoVestibular = exam
+      ? `Vestibular cadastrado: ${exam.nome} — ${exam.instituicao || ""}. Os vínculos identificam materiais relacionados, mas não comprovam que o edital atual foi revisado.`
+      : `Vestibular "${vestibular}" não encontrado no cadastro. Os itens abaixo vêm do acervo geral e não confirmam conteúdo de edital.`;
+    return [avisoVestibular, ...links, ...rs, ...qs, ...fs].join("\n").slice(0, 8500);
   } catch (e) {
     console.warn("Falha ao consultar materiais do acervo para o tutor.");
     return "";
