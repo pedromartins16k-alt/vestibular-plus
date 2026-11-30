@@ -108,7 +108,7 @@ async function carregarMateriaisAcervo(vestibular?: string, materia?: string, te
     const mappings = exam
       ? await get(`vestibular_conteudo?select=tipo,referencia_id&vestibular_id=eq.${encodeURIComponent(exam.id)}&limit=500`)
       : [];
-    const ids = (tipo: string) => [...new Set(mappings.filter((m: any) => m.tipo === tipo).map((m: any) => m.referencia_id))].slice(0, 80);
+    const ids = (tipo: string) => [...new Set(mappings.filter((m: any) => m.tipo === tipo).map((m: any) => m.referencia_id))].slice(0, 160);
     const resumoIds = ids("resumo");
     const questaoIds = ids("questao");
     const inList = (values: string[]) => `(${values.join(",")})`;
