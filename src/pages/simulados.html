@@ -558,8 +558,7 @@
       </div>
       <div style="display:flex; align-items:center; gap:12px;">
         <a href="./mapa-dominio.html" class="btn btn-secondary" style="font-size:0.86rem; padding:8px 14px;">🧬 Mapa de Domínio</a>
-        <button id="theme-toggle" class="icon-btn" style="width:40px;height:40px;border-radius:999px;border:1px solid var(--border-color);background:var(--bg-elevated);cursor:pointer;" title="Alternar tema">🌙</button>
-      </div>
+              </div>
     </header>
 
     <!-- NAVEGAÇÃO DE ABAS: SIMULADOS & HISTÓRICO -->
@@ -594,5 +593,9 @@
 
   <script type="module" src="../scripts/theme.js"></script>
   <script type="module" src="../scripts/simulados.js"></script>
+
+<script type="module">
+  import { iniciarAppShell } from '../scripts/app-shell.js';
+  iniciarAppShell({ activeId: 'simulados' });
+</script>
 </body>
-</html>

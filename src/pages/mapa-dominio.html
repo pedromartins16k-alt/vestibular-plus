@@ -339,8 +339,7 @@
       <a href="./diagnostico.html?refazer=true" class="btn btn-secondary" style="font-size:0.86rem; padding:8px 16px;">
         🧠 Refazer Diagnóstico
       </a>
-      <button id="theme-toggle" class="icon-btn" style="width:38px;height:38px;border-radius:999px;border:1px solid var(--border-color);background:var(--bg-elevated);cursor:pointer;" title="Alternar tema">🌙</button>
-    </div>
+          </div>
   </header>
 
   <!-- Container de Alertas e Notificações de Erro -->
@@ -434,5 +433,9 @@
 
 <script type="module" src="../scripts/mapa-dominio.js"></script>
 <script type="module" src="../scripts/theme.js"></script>
+
+<script type="module">
+  import { iniciarAppShell } from '../scripts/app-shell.js';
+  iniciarAppShell({ activeId: 'mapa-dominio' });
+</script>
 </body>
-</html>

@@ -6,6 +6,8 @@ export function iniciarBusca() {
   const input = document.getElementById('busca-input');
   const dropdown = document.getElementById('busca-dropdown');
   if (!input || !dropdown) return; // página sem barra de busca: não faz nada
+  if (input.dataset.buscaInit === '1') return;
+  input.dataset.buscaInit = '1';
 
   let timeoutId = null;
 

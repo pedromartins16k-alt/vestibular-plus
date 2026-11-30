@@ -111,8 +111,7 @@
         <h1 class="page-title">🎓 Vestibulares</h1>
       </div>
       <div class="header-actions">
-        <button id="theme-toggle" class="icon-btn">🌙</button>
-      </div>
+              </div>
     </div>
 
     <div class="tabs-switch" id="tabs-switch">
@@ -166,5 +165,9 @@
 
   <script type="module" src="../scripts/theme.js"></script>
   <script type="module" src="../scripts/vestibulares.js"></script>
+
+<script type="module">
+  import { iniciarAppShell } from '../scripts/app-shell.js';
+  iniciarAppShell({ activeId: 'vestibulares' });
+</script>
 </body>
-</html>

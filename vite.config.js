@@ -1,4 +1,4 @@
-import { defineConfig } from 'vite';
+﻿import { defineConfig } from 'vite';
 import { resolve } from 'path';
 // Configuração multi-página: cada HTML em src/pages vira uma rota estática.
 export default defineConfig({
@@ -37,6 +37,7 @@ export default defineConfig({
         mapaDominio: resolve(__dirname, 'src/pages/mapa-dominio.html'),
         leituras: resolve(__dirname, 'src/pages/leituras.html'),
         redacao: resolve(__dirname, 'src/pages/redacao.html'),
+        cursos: resolve(__dirname, 'src/pages/cursos.html'),
       }
     }
   },

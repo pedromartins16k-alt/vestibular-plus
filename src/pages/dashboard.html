@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="pt-BR" data-theme="dark">
 <head>
 <meta charset="UTF-8" />
@@ -550,81 +550,8 @@
 </style>
 </head>
 <body>
-  <div class="app-layout">
-    <!-- MENU LATERAL / SIDEBAR -->
-    <aside class="sidebar glass" id="sidebar">
-      <div class="logo">
-        <div class="dot">V+</div>
-        Vestibular+
-      </div>
-      <div class="nav-item active">🏠 Dashboard</div>
-      <a class="nav-item" href="./resumos.html">📚 Resumos</a>
-      <a class="nav-item" href="./questoes.html">✅ Questões</a>
-      <a class="nav-item" href="./simulados.html">⏱️ Simulados</a>
-      <a class="nav-item" href="./flashcards.html">🧠 Flashcards</a>
-      <a class="nav-item" href="./cronograma.html" data-recurso="cronograma">📅 Cronograma</a>
-      <a class="nav-item" href="./metas.html" data-recurso="metas">🎯 Metas</a>
-      <div style="height:1px;background:var(--border-color);margin:10px 8px;opacity:0.6;"></div>
-      <div style="font-size:0.68rem;font-weight:800;text-transform:uppercase;letter-spacing:0.08em;color:var(--text-secondary);padding:4px 12px;">Inteligência</div>
-      <a class="nav-item" href="./diagnostico.html">🧠 Diagnóstico</a>
-      <a class="nav-item" href="./mapa-dominio.html">🧬 Mapa de Domínio</a>
-      <a class="nav-item" href="./leituras.html">📖 Leituras</a>
-      <a class="nav-item" href="./redacao.html">✍️ Redação</a>
-      <div style="height:1px;background:var(--border-color);margin:10px 8px;opacity:0.6;"></div>
-      <div style="font-size:0.68rem;font-weight:800;text-transform:uppercase;letter-spacing:0.08em;color:var(--text-secondary);padding:4px 12px;">Comunidade</div>
-      <a class="nav-item" href="./ranking.html">🏆 Ranking</a>
-      <a class="nav-item" href="./vestibulares.html">🎓 Vestibulares</a>
-      <a class="nav-item" href="./favoritos.html" data-recurso="favoritos">⭐ Favoritos</a>
-      <a class="nav-item" href="./chat.html">💬 Chat com IA</a>
-      <a class="nav-item" href="./estatisticas.html" data-recurso="estatisticas">📊 Estatísticas</a>
-      <a class="nav-item" href="./precos.html">💎 Planos</a>
-    </aside>
-
-    <div class="sidebar-backdrop" id="sidebar-backdrop"></div>
-
-    <!-- CONTEÚDO PRINCIPAL -->
-    <main class="main">
-      <!-- TOPBAR -->
-      <header class="topbar">
-        <button id="menu-toggle" class="icon-btn menu-toggle" aria-label="Abrir menu lateral">☰</button>
-        
-        <div class="search-box">
-          <input class="input-field" type="text" id="busca-input" autocomplete="off" placeholder="Pesquisar resumos, questões, vestibulares..." aria-label="Pesquisar conteúdo" />
-          <div class="busca-dropdown" id="busca-dropdown" role="region" aria-live="polite"></div>
-        </div>
-
-        <div class="topbar-center-widgets">
-          <div class="topbar-pill widget-streak" title="Sua ofensiva diária de estudos">
-            <span>🔥</span>
-            <span id="topbar-streak">0 dias</span>
-          </div>
-          <a href="./vestibulares.html" class="topbar-pill widget-countdown" title="Ver calendário de vestibulares">
-            <span>📅</span>
-            <span id="topbar-countdown">Calculando prova...</span>
-          </a>
-        </div>
-
-        <div class="topbar-actions">
-          <button id="theme-toggle" class="icon-btn" title="Alternar tema visual" aria-label="Alternar tema">🌙</button>
-          <a href="./precos.html" class="btn btn-primary" style="display:flex; align-items:center; gap:6px; height:40px; padding:0 16px; border-radius:var(--radius-full); text-decoration:none; font-size:.86rem; font-weight:600; white-space:nowrap;">💎 Planos</a>
-          
-          <div class="notif-btn-wrap">
-            <button id="notif-btn" class="icon-btn" aria-label="Notificações" title="Notificações">
-              🔔
-              <span class="notif-badge" id="notif-badge"></span>
-            </button>
-            <div class="notif-dropdown" id="notif-dropdown"></div>
-          </div>
-
-          <div class="user-menu">
-            <div class="avatar" id="avatar-inicial" title="Menu do Usuário" role="button" tabindex="0">A</div>
-            <div class="user-dropdown" id="user-dropdown">
-              <a class="dropdown-item" href="./perfil.html">👤 Perfil</a>
-              <div class="dropdown-item" id="logout-btn" role="button">🚪 Sair</div>
-            </div>
-          </div>
-        </div>
-      </header>
+      <!-- CONTEÚDO PRINCIPAL -->
+    <main class="page-wrap main">
 
       <!-- BLOCO 1 & BLOCO 2 — CABEÇALHO DO ALUNO & CONTAGEM REGRESSIVA -->
       <section class="hero-comando-card fade-up" aria-label="Centro de Comando do Aluno">
@@ -708,6 +635,20 @@
             </div>
             <span style="font-size:0.78rem; color:var(--color-primary-400); font-weight:700;">Simular →</span>
           </a>
+        </div>
+      </section>
+
+      
+      <!-- BLOCO MEUS CURSOS EM ANDAMENTO -->
+      <section id="sec-cursos-andamento" class="fade-up" style="margin-bottom:24px; display:none;" aria-label="Meus Cursos em Andamento">
+        <div class="card" style="padding:20px 24px;">
+          <div class="panel-title" style="margin-bottom:16px;">
+            <h3>🎓 Meus Cursos em Andamento</h3>
+            <a href="./cursos.html" class="see-all">ver todos os cursos →</a>
+          </div>
+          <div id="dash-cursos-grid" style="display:grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap:14px;">
+            <!-- injetado por dashboard.js -->
+          </div>
         </div>
       </section>
 
@@ -858,31 +799,15 @@
         <!-- Injetado dinamicamente via dashboard.js -->
       </section>
     </main>
-  </div>
+  
 
   <script type="module" src="../scripts/theme.js"></script>
   <script type="module" src="../scripts/dashboard.js"></script>
 
   <!-- Script de Abertura do Menu Mobile -->
-  <script type="module">
-    const sidebar = document.getElementById('sidebar');
-    const backdrop = document.getElementById('sidebar-backdrop');
-    const botaoMenu = document.getElementById('menu-toggle');
-
-    function abrirMenu() {
-      sidebar?.classList.add('open');
-      backdrop?.classList.add('open');
-    }
-    function fecharMenu() {
-      sidebar?.classList.remove('open');
-      backdrop?.classList.remove('open');
-    }
-
-    botaoMenu?.addEventListener('click', abrirMenu);
-    backdrop?.addEventListener('click', fecharMenu);
-    sidebar?.querySelectorAll('.nav-item').forEach(item => {
-      item.addEventListener('click', fecharMenu);
-    });
-  </script>
+  
+<script type="module">
+  import { iniciarAppShell } from '../scripts/app-shell.js';
+  iniciarAppShell({ activeId: 'dashboard' });
+</script>
 </body>
-</html>

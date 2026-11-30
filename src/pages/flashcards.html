@@ -90,8 +90,7 @@
         <a class="back-link" href="./dashboard.html">← Voltar ao dashboard</a>
         <h1 class="page-title">🧠 Flashcards</h1>
       </div>
-      <button id="theme-toggle" class="icon-btn" style="width:40px;height:40px;border-radius:999px;border:1px solid var(--border-color);background:var(--bg-elevated);cursor:pointer;">🌙</button>
-    </div>
+          </div>
 
     <div class="filtro-materias" id="filtro-materias">
       <div class="chip active" data-materia="todas">Todas</div>
@@ -120,5 +119,9 @@
 
   <script type="module" src="../scripts/theme.js"></script>
   <script type="module" src="../scripts/flashcards.js"></script>
+
+<script type="module">
+  import { iniciarAppShell } from '../scripts/app-shell.js';
+  iniciarAppShell({ activeId: 'flashcards' });
+</script>
 </body>
-</html>

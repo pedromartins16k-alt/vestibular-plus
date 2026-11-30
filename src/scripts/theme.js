@@ -1,22 +1,45 @@
 import './fundo-ondas.js';
+import {
+  getSavedThemePrefs,
+  applyThemePrefs,
+  saveThemePrefs,
+  resetThemePrefs,
+  PALETAS_PREDEFINIDAS,
+  carregarPreferenciasNuvem
+} from '../lib/themeEngine.js';
 
-// Alterna entre tema claro e escuro, salvando a preferência do usuário.
-const root = document.documentElement;
-const STORAGE_KEY = 'vestibular-theme';
+// Aplica imediatamente ao carregar para evitar flash visual
+const initialPrefs = applyThemePrefs(getSavedThemePrefs());
 
-function applyTheme(theme) {
-  root.setAttribute('data-theme', theme);
+// Sincroniza preferências da nuvem se o dispositivo ainda não tiver preferência salva
+carregarPreferenciasNuvem();
+
+// Liga botão de tema claro/escuro em qualquer página
+function bindThemeToggle() {
   const btn = document.getElementById('theme-toggle');
-  if (btn) btn.textContent = theme === 'dark' ? '🌙' : '☀️';
+  if (!btn || btn.dataset.boundTheme === 'true') return;
+  btn.dataset.boundTheme = 'true';
+  btn.textContent = (document.documentElement.getAttribute('data-theme') === 'dark') ? '🌙' : '☀️';
+  btn.addEventListener('click', () => {
+    const current = document.documentElement.getAttribute('data-theme') || 'dark';
+    const next = current === 'dark' ? 'light' : 'dark';
+    saveThemePrefs({ theme: next });
+  });
 }
 
-const saved = localStorage.getItem(STORAGE_KEY) ||
-  (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-applyTheme(saved);
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', bindThemeToggle);
+} else {
+  bindThemeToggle();
+}
 
-document.getElementById('theme-toggle')?.addEventListener('click', () => {
-  const current = root.getAttribute('data-theme');
-  const next = current === 'dark' ? 'light' : 'dark';
-  localStorage.setItem(STORAGE_KEY, next);
-  applyTheme(next);
-});
+// Exposição global controlada para o shell e seletor de paletas
+window.__vestibularTheme = {
+  PALETAS_PREDEFINIDAS,
+  getPrefs: getSavedThemePrefs,
+  applyPrefs: applyThemePrefs,
+  savePrefs: saveThemePrefs,
+  resetPrefs: resetThemePrefs,
+  bindThemeToggle,
+  initialPrefs,
+};

@@ -66,8 +66,7 @@
         <a class="back-link" href="./dashboard.html">← Voltar ao dashboard</a>
         <h1 class="page-title">❤️ Meus Favoritos</h1>
       </div>
-      <button id="theme-toggle" class="icon-btn" style="width:40px;height:40px;border-radius:999px;border:1px solid var(--border-color);background:var(--bg-elevated);cursor:pointer;">🌙</button>
-    </div>
+          </div>
 
     <h2 class="secao-titulo">📚 Resumos favoritados</h2>
     <div class="resumo-grid" id="favoritos-resumos-grid">
@@ -94,5 +93,9 @@
 
   <script type="module" src="../scripts/theme.js"></script>
   <script type="module" src="../scripts/favoritos.js"></script>
+
+<script type="module">
+  import { iniciarAppShell } from '../scripts/app-shell.js';
+  iniciarAppShell({ activeId: 'favoritos' });
+</script>
 </body>
-</html>

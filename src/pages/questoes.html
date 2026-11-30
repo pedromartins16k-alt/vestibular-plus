@@ -406,8 +406,7 @@
         <h1 class="lab-title">🧪 Laboratório de Questões</h1>
       </div>
       <div style="display:flex; align-items:center; gap:10px;">
-        <button id="theme-toggle" class="icon-btn" title="Alternar tema">🌙</button>
-      </div>
+              </div>
     </header>
 
     <!-- BARRA DA SESSÃO ATIVA -->
@@ -485,5 +484,9 @@
 
   <script type="module" src="../scripts/theme.js"></script>
   <script type="module" src="../scripts/questoes.js"></script>
+
+<script type="module">
+  import { iniciarAppShell } from '../scripts/app-shell.js';
+  iniciarAppShell({ activeId: 'questoes' });
+</script>
 </body>
-</html>

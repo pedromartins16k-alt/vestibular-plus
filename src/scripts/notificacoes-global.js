@@ -7,6 +7,8 @@ export async function iniciarNotificacoes(predefinedUserId = null) {
   const badge = document.getElementById('notif-badge');
   const dropdown = document.getElementById('notif-dropdown');
   if (!btn || !dropdown) return; // página sem sininho: não faz nada
+  if (btn.dataset.notifInit === '1') return;
+  btn.dataset.notifInit = '1';
 
   let userId = predefinedUserId;
   if (!userId) {

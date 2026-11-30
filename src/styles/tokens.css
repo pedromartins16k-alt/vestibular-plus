@@ -1,69 +1,221 @@
 /* ============================================
-   DESIGN SYSTEM — Vestibular Platform
-   Identidade: roxo/azul, neon discreto, glass
+   DESIGN SYSTEM — Vestibular+
+   Tokens globais centralizados + Paletas + Claro/Escuro
    ============================================ */
 :root {
-  /* Cores principais */
-  --color-primary-50: #f3f0ff;
-  --color-primary-500: #7c3aed;
-  --color-primary-600: #6d28d9;
-  --color-primary-700: #5b21b6;
+  /* Paleta padrão (Midnight Purple adaptado ao claro/escuro) */
+  --color-primary-rgb: 105, 65, 198;
+  --color-accent-rgb: 167, 139, 250;
+  --color-secondary-rgb: 59, 130, 246;
 
+  --color-primary-50: rgba(var(--color-primary-rgb), 0.1);
+  --color-primary-400: #a78bfa;
+  --color-primary-500: #6941c6;
+  --color-primary-600: #5932b2;
+  --color-primary-700: #482596;
+
+  --color-accent: #a78bfa;
   --color-secondary-500: #3b82f6;
   --color-secondary-600: #2563eb;
 
-  --color-neon: #a855f7;
+  --color-neon: var(--color-accent);
   --color-neon-blue: #38bdf8;
 
-  --gradient-primary: linear-gradient(135deg, #7c3aed 0%, #3b82f6 100%);
-  --gradient-neon: linear-gradient(135deg, #7c3aed 0%, #2563eb 100%);
-  --gradient-glow: radial-gradient(circle at top left, rgba(124,58,237,0.12), transparent 60%);
+  --gradient-primary: linear-gradient(135deg, var(--color-primary-500) 0%, var(--color-accent) 100%);
+  --gradient-neon: linear-gradient(135deg, var(--color-primary-500) 0%, var(--color-accent) 100%);
+  --gradient-glow: radial-gradient(circle at top left, rgba(var(--color-primary-rgb), 0.14), transparent 60%);
 
   --color-success: #16a34a;
   --color-warning: #d97706;
   --color-danger: #ef4444;
+  --color-info: #0284c7;
 
-  /* Tema claro */
-  --bg-base: #f6f8fc;
-  --bg-elevated: rgba(255, 255, 255, 0.88);
+  /* Superfícies & Texto — Tema Claro */
+  --bg-base: #f5f7fb;
+  --bg-surface: #ffffff;
+  --bg-elevated: rgba(255, 255, 255, 0.92);
+  --bg-subtle: rgba(15, 23, 42, 0.04);
   --text-primary: #0f172a;
   --text-secondary: #475569;
-  --border-color: rgba(15, 23, 42, 0.09);
-  --glass-bg: rgba(255, 255, 255, 0.75);
-  --glass-border: rgba(255, 255, 255, 0.8);
+  --text-on-primary: #ffffff;
+  --border-color: rgba(15, 23, 42, 0.1);
+  --glass-bg: rgba(255, 255, 255, 0.8);
+  --glass-border: rgba(15, 23, 42, 0.08);
 
   /* Tipografia */
   --font-display: 'Sora', sans-serif;
   --font-body: 'Inter', sans-serif;
 
-  /* Espaçamento / raio */
+  /* Espaçamento & Raio */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+
   --radius-sm: 10px;
-  --radius-md: 16px;
-  --radius-lg: 24px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-xl: 24px;
   --radius-full: 999px;
 
-  --shadow-soft: 0 8px 28px rgba(15, 23, 42, 0.06);
-  --shadow-glow: 0 0 35px rgba(124, 58, 237, 0.15);
+  --shadow-soft: 0 8px 24px rgba(15, 23, 42, 0.06);
+  --shadow-glow: 0 8px 28px rgba(var(--color-primary-rgb), 0.22);
 
   --transition-fast: 150ms cubic-bezier(0.4, 0, 0.2, 1);
-  --transition-base: 250ms cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-base: 240ms cubic-bezier(0.4, 0, 0.2, 1);
 }
 
+/* ===== Tema Escuro Base ===== */
 [data-theme='dark'] {
-  --gradient-neon: linear-gradient(135deg, #a855f7 0%, #38bdf8 100%);
-  --gradient-glow: radial-gradient(circle at top left, rgba(124,58,237,0.35), transparent 60%);
+  --gradient-neon: linear-gradient(135deg, var(--color-primary-500) 0%, var(--color-accent) 100%);
+  --gradient-glow: radial-gradient(circle at top left, rgba(var(--color-primary-rgb), 0.32), transparent 60%);
 
   --color-success: #22c55e;
   --color-warning: #f59e0b;
   --color-danger: #ef4444;
+  --color-info: #38bdf8;
 
-  --bg-base: #06050b;
-  --bg-elevated: rgba(18, 15, 28, 0.65);
-  --text-primary: #f4f3f9;
-  --text-secondary: #a29dc2;
-  --border-color: rgba(255, 255, 255, 0.09);
-  --glass-bg: rgba(18, 15, 28, 0.55);
-  --glass-border: rgba(255, 255, 255, 0.1);
-  --shadow-soft: 0 8px 30px rgba(0, 0, 0, 0.4);
-  --shadow-glow: 0 0 40px rgba(124, 58, 237, 0.25);
+  --bg-base: #101828;
+  --bg-surface: #1d2535;
+  --bg-elevated: rgba(29, 37, 53, 0.84);
+  --bg-subtle: rgba(255, 255, 255, 0.05);
+  --text-primary: #f8fafc;
+  --text-secondary: #94a3b8;
+  --text-on-primary: #ffffff;
+  --border-color: rgba(255, 255, 255, 0.1);
+  --glass-bg: rgba(29, 37, 53, 0.72);
+  --glass-border: rgba(255, 255, 255, 0.11);
+  --shadow-soft: 0 10px 30px rgba(0, 0, 0, 0.36);
+  --shadow-glow: 0 10px 32px rgba(var(--color-primary-rgb), 0.28);
+}
+
+/* ============================================
+   PALETAS PREDEFINIDAS
+   ============================================ */
+
+/* 1. Midnight Purple (Padrão) */
+[data-palette='midnight-purple'] {
+  --color-primary-rgb: 105, 65, 198;
+  --color-accent-rgb: 167, 139, 250;
+  --color-primary-500: #6941C6;
+  --color-primary-600: #5932B2;
+  --color-primary-400: #A78BFA;
+  --color-accent: #A78BFA;
+}
+[data-theme='dark'][data-palette='midnight-purple'] {
+  --bg-base: #101828;
+  --bg-surface: #1D2535;
+  --bg-elevated: rgba(29, 37, 53, 0.88);
+  --glass-bg: rgba(29, 37, 53, 0.72);
+  --text-primary: #F8FAFC;
+  --text-secondary: #94A3B8;
+}
+
+/* 2. Ocean Blue */
+[data-palette='ocean-blue'] {
+  --color-primary-rgb: 22, 135, 232;
+  --color-accent-rgb: 86, 180, 255;
+  --color-primary-500: #1687E8;
+  --color-primary-600: #0F6EC2;
+  --color-primary-400: #56B4FF;
+  --color-accent: #56B4FF;
+}
+[data-theme='dark'][data-palette='ocean-blue'] {
+  --bg-base: #0B1F33;
+  --bg-surface: #142D46;
+  --bg-elevated: rgba(20, 45, 70, 0.88);
+  --glass-bg: rgba(20, 45, 70, 0.72);
+  --text-primary: #F8FAFC;
+  --text-secondary: #93B4D4;
+}
+
+/* 3. Emerald */
+[data-palette='emerald'] {
+  --color-primary-rgb: 32, 164, 119;
+  --color-accent-rgb: 105, 213, 168;
+  --color-primary-500: #20A477;
+  --color-primary-600: #178660;
+  --color-primary-400: #69D5A8;
+  --color-accent: #69D5A8;
+}
+[data-theme='dark'][data-palette='emerald'] {
+  --bg-base: #13231C;
+  --bg-surface: #1B3329;
+  --bg-elevated: rgba(27, 51, 41, 0.88);
+  --glass-bg: rgba(27, 51, 41, 0.74);
+  --text-primary: #F8FAFC;
+  --text-secondary: #9BC4B2;
+}
+
+/* 4. Warm Focus */
+[data-palette='warm-focus'] {
+  --color-primary-rgb: 217, 119, 50;
+  --color-accent-rgb: 243, 179, 109;
+  --color-primary-500: #D97732;
+  --color-primary-600: #B95E20;
+  --color-primary-400: #F3B36D;
+  --color-accent: #F3B36D;
+}
+[data-theme='dark'][data-palette='warm-focus'] {
+  --bg-base: #1C1B1A;
+  --bg-surface: #2B2723;
+  --bg-elevated: rgba(43, 39, 35, 0.9);
+  --glass-bg: rgba(43, 39, 35, 0.76);
+  --text-primary: #FAF6F2;
+  --text-secondary: #B9ACA0;
+}
+
+/* 5. Rose */
+[data-palette='rose'] {
+  --color-primary-rgb: 224, 79, 145;
+  --color-accent-rgb: 244, 139, 192;
+  --color-primary-500: #E04F91;
+  --color-primary-600: #C23877;
+  --color-primary-400: #F48BC0;
+  --color-accent: #F48BC0;
+}
+[data-theme='dark'][data-palette='rose'] {
+  --bg-base: #171C2E;
+  --bg-surface: #292438;
+  --bg-elevated: rgba(41, 36, 56, 0.88);
+  --glass-bg: rgba(41, 36, 56, 0.74);
+  --text-primary: #F8FAFC;
+  --text-secondary: #B7B2CA;
+}
+
+/* 6. Gold */
+[data-palette='gold'] {
+  --color-primary-rgb: 224, 184, 62;
+  --color-accent-rgb: 246, 215, 109;
+  --color-primary-500: #E0B83E;
+  --color-primary-600: #C49B24;
+  --color-primary-400: #F6D76D;
+  --color-accent: #F6D76D;
+  --text-on-primary: #18181B;
+}
+[data-theme='dark'][data-palette='gold'] {
+  --bg-base: #202124;
+  --bg-surface: #302E28;
+  --bg-elevated: rgba(48, 46, 40, 0.9);
+  --glass-bg: rgba(48, 46, 40, 0.76);
+  --text-primary: #F8FAFC;
+  --text-secondary: #C5BEA9;
+}
+
+/* Redução de animações para acessibilidade */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+[data-reduced-motion='true'] *, [data-reduced-motion='true'] *::before, [data-reduced-motion='true'] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
 }

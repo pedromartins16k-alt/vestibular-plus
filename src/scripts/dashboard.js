@@ -990,3 +990,5 @@ function iniciarMenuAvatar() {
 iniciarDashboard();
 iniciarBusca();
 iniciarMenuAvatar();
+// ── Meus Cursos em andamento (widget) ──
+import './cursos-dash-widget.js';

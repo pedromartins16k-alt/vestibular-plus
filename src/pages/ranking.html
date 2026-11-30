@@ -50,8 +50,7 @@
         <a class="back-link" href="./dashboard.html">← Voltar ao dashboard</a>
         <h1 class="page-title">🏆 Ranking</h1>
       </div>
-      <button id="theme-toggle" class="icon-btn" style="width:40px;height:40px;border-radius:999px;border:1px solid var(--border-color);background:var(--bg-elevated);cursor:pointer;">🌙</button>
-    </div>
+          </div>
 
     <div class="podio" id="podio"></div>
 
@@ -62,5 +61,9 @@
 
   <script type="module" src="../scripts/theme.js"></script>
   <script type="module" src="../scripts/ranking.js"></script>
+
+<script type="module">
+  import { iniciarAppShell } from '../scripts/app-shell.js';
+  iniciarAppShell({ activeId: 'ranking' });
+</script>
 </body>
-</html>

@@ -93,3 +93,15 @@ iniciarPerfil();
 iniciarBusca();
 iniciarNotificacoes();
 
+
+// ── Seletor de Paletas de Cores ──
+import { renderizarSeletorPaletas } from '../lib/paletteSelector.js';
+function montarSeletorAparencia() {
+  const aparenciaContainer = document.getElementById('secao-aparencia');
+  if (aparenciaContainer) renderizarSeletorPaletas(aparenciaContainer);
+}
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', montarSeletorAparencia);
+} else {
+  montarSeletorAparencia();
+}

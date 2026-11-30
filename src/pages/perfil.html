@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="pt-BR" data-theme="dark">
 <head>
 <meta charset="UTF-8" />
@@ -48,8 +48,7 @@
         <a class="back-link" href="./dashboard.html">← Voltar ao dashboard</a>
         <h1 class="page-title">👤 Perfil</h1>
       </div>
-      <button id="theme-toggle" class="icon-btn">🌙</button>
-    </div>
+          </div>
 
     <div class="card perfil-card">
       <div class="perfil-avatar-row">
@@ -101,10 +100,18 @@
 
       <button class="btn-salvar" id="btn-salvar">Salvar Alterações</button>
       <p class="mensagem-perfil" id="mensagem-perfil"></p>
+
+      <div style="height:1px; background:var(--border-color); margin:28px 0;"></div>
+      <h3 style="font-size:1.1rem; margin-bottom:14px; font-weight:700;">🎨 Aparência e Tema</h3>
+      <div id="secao-aparencia"></div>
     </div>
   </div>
 
   <script type="module" src="../scripts/theme.js"></script>
   <script type="module" src="../scripts/perfil.js"></script>
+
+<script type="module">
+  import { iniciarAppShell } from '../scripts/app-shell.js';
+  iniciarAppShell({ activeId: 'perfil' });
+</script>
 </body>
-</html>

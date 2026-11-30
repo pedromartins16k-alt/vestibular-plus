@@ -277,32 +277,10 @@
 </style>
 </head>
 <body>
-  <div class="app-layout">
-    <aside class="sidebar glass">
-      <div class="logo"><div class="dot">V+</div>Admin</div>
-      <div class="nav-item active" data-tab="visao-geral">📊 Visão geral</div>
-      <div class="nav-item" data-tab="usuarios">👥 Usuários</div>
-      <div class="nav-item" data-tab="vestibulares">🎓 Vestibulares</div>
-      <div class="nav-item" data-tab="conteudo">📚 Conteúdo</div>
-      <div class="sidebar-footer">
-        <a class="nav-item" href="./dashboard.html">⬅ Voltar ao site</a>
-      </div>
-    </aside>
+      
 
-    <main class="main">
-      <div class="topbar">
-        <h1>Painel administrativo</h1>
-        <div class="topbar-actions">
-          <button id="theme-toggle" class="icon-btn">🌙</button>
-          <div class="user-menu">
-            <div class="avatar" id="avatar-inicial">A</div>
-            <div class="user-dropdown" id="user-dropdown">
-              <a class="dropdown-item" href="./dashboard.html">🏠 Site</a>
-              <div class="dropdown-item" id="logout-btn">🚪 Sair</div>
-            </div>
-          </div>
-        </div>
-      </div>
+    <main class="page-wrap main">
+      
 
       <div class="admin-tabs">
         <button class="admin-tab-btn active" data-tab="visao-geral">Visão geral</button>
@@ -555,9 +533,13 @@
         </div>
       </form>
     </div>
-  </div>
+  
 
   <script type="module" src="../scripts/theme.js"></script>
   <script type="module" src="../scripts/admin.js"></script>
+
+<script type="module">
+  import { iniciarAppShell } from '../scripts/app-shell.js';
+  iniciarAppShell({ activeId: 'admin' });
+</script>
 </body>
-</html>

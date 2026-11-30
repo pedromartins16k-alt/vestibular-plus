@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Meus Cursos · Vestibular+</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../styles/base.css" />
+<style>
+  .page-wrap { padding: 28px 4% 60px; max-width: 1400px; margin: 0 auto; }
+  .page-header { display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:16px; }
+  .cursos-grid { display:grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap:20px; }
+  .curso-card { background:var(--bg-elevated); border:1px solid var(--border-color); border-radius:var(--radius-lg); overflow:hidden; transition:transform .18s, box-shadow .18s; cursor:pointer; }
+  .curso-card:hover { transform:translateY(-3px); box-shadow:0 8px 28px rgba(0,0,0,0.3); }
+  .curso-card-banner { height:120px; display:flex; align-items:center; justify-content:center; font-size:3rem; }
+  .curso-card-body { padding:16px; }
+  .curso-card-vestibular { font-size:0.72rem; font-weight:800; text-transform:uppercase; letter-spacing:0.06em; color:var(--color-primary-400); margin-bottom:6px; }
+  .curso-card-titulo { font-size:1rem; font-weight:700; margin:0 0 6px; line-height:1.3; }
+  .curso-card-desc { font-size:0.8rem; color:var(--text-secondary); margin:0 0 12px; line-height:1.45; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+  .curso-card-footer { display:flex; justify-content:space-between; align-items:center; }
+  .curso-card-progress-wrap { flex:1; margin-right:12px; }
+  .curso-card-progress-label { font-size:0.72rem; color:var(--text-secondary); margin-bottom:3px; }
+  .curso-card-progress-bar { height:5px; background:var(--border-color); border-radius:var(--radius-full); overflow:hidden; }
+  .curso-card-progress-fill { height:100%; background:var(--gradient-primary); border-radius:var(--radius-full); transition:width .4s; }
+  .curso-card-btn { font-size:0.78rem; padding:7px 14px; white-space:nowrap; }
+  /* Modal */
+  .vp-modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,0.65); z-index:1000; display:flex; align-items:center; justify-content:center; padding:20px; }
+  .vp-modal-box { background:var(--bg-elevated); border:1px solid var(--border-color); border-radius:var(--radius-xl); width:100%; max-width:760px; max-height:90vh; display:flex; flex-direction:column; }
+  .vp-modal-header { display:flex; justify-content:space-between; align-items:center; padding:20px 24px; border-bottom:1px solid var(--border-color); }
+  /* Módulos */
+  .modulo-item { border:1px solid var(--border-color); border-radius:var(--radius-md); overflow:hidden; margin-bottom:8px; }
+  .modulo-header { padding:12px 16px; display:flex; justify-content:space-between; align-items:center; cursor:pointer; background:var(--bg-card); }
+  .modulo-header:hover { background:var(--glass-bg); }
+  .modulo-aulas { padding:8px 16px; display:none; flex-direction:column; gap:4px; }
+  .modulo-aulas.open { display:flex; }
+  .aula-item { display:flex; align-items:center; gap:10px; padding:8px 10px; border-radius:var(--radius-sm); font-size:0.85rem; cursor:pointer; transition:background .15s; }
+  .aula-item:hover { background:var(--glass-bg); }
+  .aula-status { font-size:0.9rem; }
+  @media (max-width:640px) { .page-header { flex-direction:column; } .cursos-grid { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+
+<div class="page-wrap">
+  <!-- HEADER DA PÁGINA -->
+  <div class="page-header" style="margin-bottom:28px;">
+    <div>
+      <h1 style="font-size:1.6rem;font-weight:800;margin:0 0 4px;">🎓 Meus Cursos</h1>
+      <p style="color:var(--text-secondary);margin:0;font-size:0.9rem;">Prepare-se para o vestibular com cursos completos e organizados por banca</p>
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;">
+      <div style="position:relative;">
+        <input type="text" id="busca-curso" class="input-field" placeholder="🔎 Buscar curso..." style="min-width:220px;" />
+      </div>
+      <select id="filtro-vestibular" class="input-field" style="min-width:160px;">
+        <option value="">Todos os vestibulares</option>
+        <option value="enem">ENEM</option>
+        <option value="fuvest">FUVEST / USP</option>
+        <option value="unicamp">UNICAMP</option>
+        <option value="unesp">UNESP</option>
+        <option value="puc-sp">PUC-SP</option>
+        <option value="mackenzie">Mackenzie</option>
+        <option value="fgv">FGV</option>
+        <option value="insper">Insper</option>
+        <option value="unifesp">UNIFESP</option>
+        <option value="ita">ITA</option>
+        <option value="santa-casa">Santa Casa SP</option>
+        <option value="fmabc">FMABC</option>
+      </select>
+      <select id="filtro-status" class="input-field">
+        <option value="">Todos</option>
+        <option value="em-andamento">Em andamento</option>
+        <option value="disponivel">Disponíveis</option>
+        <option value="concluido">Concluídos</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- CURSOS EM ANDAMENTO -->
+  <section id="sec-em-andamento" style="margin-bottom:36px;">
+    <h2 style="font-size:1rem;font-weight:800;text-transform:uppercase;letter-spacing:0.06em;color:var(--text-secondary);margin:0 0 14px;">📖 Em andamento</h2>
+    <div class="cursos-grid" id="grid-em-andamento">
+      <!-- injetado por cursos.js -->
+    </div>
+  </section>
+
+  <!-- CATÁLOGO DE CURSOS -->
+  <section id="sec-catalogo">
+    <h2 style="font-size:1rem;font-weight:800;text-transform:uppercase;letter-spacing:0.06em;color:var(--text-secondary);margin:0 0 14px;">🏛️ Catálogo de Cursos</h2>
+    <div class="cursos-grid" id="grid-catalogo">
+      <!-- injetado por cursos.js -->
+    </div>
+  </section>
+
+  <!-- MODAL DE CURSO (overlay) -->
+  <div class="vp-modal-overlay" id="modal-curso-overlay" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="modal-curso-titulo">
+    <div class="vp-modal-box" id="modal-curso-box">
+      <div class="vp-modal-header">
+        <h2 id="modal-curso-titulo" style="font-size:1.2rem;font-weight:800;margin:0;"></h2>
+        <button type="button" id="modal-curso-fechar" class="vp-icon-btn" aria-label="Fechar">✕</button>
+      </div>
+      <div id="modal-curso-body" style="padding:0 24px 24px;overflow-y:auto;max-height:70vh;">
+        <!-- injetado dinamicamente -->
+      </div>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="../scripts/theme.js"></script>
+<script type="module" src="../scripts/cursos.js"></script>
+<script type="module">
+  import { iniciarAppShell } from '../scripts/app-shell.js';
+  iniciarAppShell({ activeId: 'cursos' });
+</script>
+</body>
+</html>

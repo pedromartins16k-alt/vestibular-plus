@@ -439,8 +439,7 @@
       </div>
     </div>
     <div style="display:flex; align-items:center; gap:10px;">
-      <button id="theme-toggle" class="icon-btn" style="width:38px;height:38px;border-radius:999px;border:1px solid var(--border-color);background:var(--bg-elevated);cursor:pointer;" title="Alternar tema">🌙</button>
-    </div>
+          </div>
   </header>
 
   <!-- Hero Contextual -->
@@ -592,5 +591,9 @@
 
 <script type="module" src="../scripts/redacao.js"></script>
 <script type="module" src="../scripts/theme.js"></script>
+
+<script type="module">
+  import { iniciarAppShell } from '../scripts/app-shell.js';
+  iniciarAppShell({ activeId: 'redacao' });
+</script>
 </body>
-</html>
