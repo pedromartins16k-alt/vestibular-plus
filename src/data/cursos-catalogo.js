@@ -875,3 +875,168 @@ export function calcularEstatisticasCurso(curso, progressoObj = null) {
     ultimoAcesso: Number(cp.ultimoAcesso || 0),
   };
 }
+
+const BANCO_EXERCICIOS_MATERIA = {
+  redacao: {
+    enunciado: 'Em um texto dissertativo-argumentativo, o que garante progressão textual sólida entre D1 e D2?',
+    alternativas: [
+      'Repetir os mesmos exemplos da introdução sem conectivos.',
+      'Apresentar tópicos frasais distintos, fundamentação produtiva e conectivos interparágrafos adequados.',
+      'Inserir citações desconexas do tema apenas para ocupar linhas.',
+      'Substituir argumentos por perguntas retóricas sem resposta.'
+    ],
+    correta: 1,
+    explicacao: 'A progressão depende de novos argumentos em cada parágrafo, articulados por conectivos coesivos e repertório pertinente.'
+  },
+  portugues: {
+    enunciado: 'Na análise sintático-semântica de períodos compostos, qual conectivo introduz ideia de concessão?',
+    alternativas: ['Portanto', 'Embora', 'Porque', 'Logo'],
+    correta: 1,
+    explicacao: '"Embora" é conjunção subordinativa concessiva (indica ressalva/quebra de expectativa mantendo o fato principal).'
+  },
+  matematica: {
+    enunciado: 'Uma função quadrática f(x) = -x² + 6x - 5 atinge seu valor máximo em qual ordenada y_v?',
+    alternativas: ['y_v = 2', 'y_v = 4', 'y_v = 6', 'y_v = 9'],
+    correta: 1,
+    explicacao: 'O vértice ocorre em x_v = -b/(2a) = -6/(-2) = 3; logo f(3) = -(9) + 18 - 5 = 4.'
+  },
+  fisica: {
+    enunciado: 'Dois resistores ôhmicos idênticos de 12 Ω são associados em paralelo. Qual a resistência equivalente?',
+    alternativas: ['24 Ω', '12 Ω', '6 Ω', '4 Ω'],
+    correta: 2,
+    explicacao: 'Para N resistores iguais em paralelo, R_eq = R / N = 12 / 2 = 6 Ω.'
+  },
+  quimica: {
+    enunciado: 'Em uma reação exotérmica reversível em equilíbrio, o aumento da temperatura desloca o equilíbrio:',
+    alternativas: [
+      'No sentido da reação direta (exotérmica).',
+      'No sentido da reação inversa (endotérmica), absorvendo calor.',
+      'Sem alterar a constante Kp ou Kc.',
+      'Aumentando apenas a velocidade sem mudar concentrações.'
+    ],
+    correta: 1,
+    explicacao: 'Pelo princípio de Le Chatelier, aumentar a temperatura favorece sempre o sentido endotérmico.'
+  },
+  biologia: {
+    enunciado: 'Qual organela celular é diretamente responsável pela síntese de ATP via fosforilação oxidativa em eucariontes?',
+    alternativas: ['Lisossomo', 'Complexo golgiense', 'Mitocôndria', 'Peroxissomo'],
+    correta: 2,
+    explicacao: 'O ciclo de Krebs e a cadeia respiratória ocorrem nas mitocôndrias, gerando a maior parte do ATP celular.'
+  },
+  historia: {
+    enunciado: 'A Constituição Brasileira de 1934 inovou na história política do país ao consagrar:',
+    alternativas: [
+      'O voto feminino e a criação da Justiça Eleitoral e do Trabalho.',
+      'O AI-5 e a eleição indireta para presidente.',
+      'O Poder Moderador exclusivo do imperador.',
+      'O fim imediato de todos os direitos trabalhistas.'
+    ],
+    correta: 0,
+    explicacao: 'Promulgada na Era Vargas, a Constituição de 1934 institucionalizou o voto feminino, o voto secreto e direitos trabalhistas.'
+  },
+  geografia: {
+    enunciado: 'O fenômeno urbano das "ilhas de calor" decorre principalmente:',
+    alternativas: [
+      'Do excesso de áreas verdes e córregos preservados nos centros.',
+      'Da impermeabilização do solo, concentração de asfalto/concreto e baixa arborização urbana.',
+      'Da redução da frota de veículos em áreas metropolitanas.',
+      'Da altitude elevada das planícies litorâneas.'
+    ],
+    correta: 1,
+    explicacao: 'Superfícies escuras e impermeáveis absorvem e irradiam mais calor, elevando a temperatura dos centros urbanos.'
+  },
+  filosofia: {
+    enunciado: 'Para Immanuel Kant, o imperativo categórico exige que uma ação moral seja guiada por:',
+    alternativas: [
+      'Conveniência pessoal momentânea.',
+      'Uma máxima que possa ser desejada como lei universal.',
+      'Obediência cega ao medo de punição.',
+      'Busca exclusiva de prazer imediato.'
+    ],
+    correta: 1,
+    explicacao: 'A ética deontológica kantiana fundamenta o dever moral na universalizabilidade da máxima da ação.'
+  },
+  ingles: {
+    enunciado: 'Em leitura acadêmica em inglês, qual conectivo introduz contraste entre duas ideias ("contudo / entretanto")?',
+    alternativas: ['Therefore', 'Moreover', 'However', 'Because'],
+    correta: 2,
+    explicacao: '"However" equivale a "entretanto/contudo" (adversativo); "Therefore" indica conclusão e "Moreover" adição.'
+  },
+};
+
+export function obterExercicioAula(curso, aula) {
+  if (aula?.exercicio) return aula.exercicio;
+  const mat = (aula?.materia || '').toLowerCase();
+  if (mat.includes('redaç')) return BANCO_EXERCICIOS_MATERIA.redacao;
+  if (mat.includes('portugu')) return BANCO_EXERCICIOS_MATERIA.portugues;
+  if (mat.includes('matem')) return BANCO_EXERCICIOS_MATERIA.matematica;
+  if (mat.includes('fís') || mat.includes('fis')) return BANCO_EXERCICIOS_MATERIA.fisica;
+  if (mat.includes('quím') || mat.includes('quim')) return BANCO_EXERCICIOS_MATERIA.quimica;
+  if (mat.includes('biolog') || mat.includes('natureza')) return BANCO_EXERCICIOS_MATERIA.biologia;
+  if (mat.includes('hist')) return BANCO_EXERCICIOS_MATERIA.historia;
+  if (mat.includes('geog') || mat.includes('atual')) return BANCO_EXERCICIOS_MATERIA.geografia;
+  if (mat.includes('filos') || mat.includes('human')) return BANCO_EXERCICIOS_MATERIA.filosofia;
+  if (mat.includes('ingl')) return BANCO_EXERCICIOS_MATERIA.ingles;
+  return BANCO_EXERCICIOS_MATERIA.matematica;
+}
+
+let syncTimeout = null;
+export function sincronizarCursosNuvem(progresso) {
+  clearTimeout(syncTimeout);
+  syncTimeout = setTimeout(async () => {
+    try {
+      const { supabase } = await import('../lib/supabaseClient.js');
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.user) return;
+      await supabase.auth.updateUser({
+        data: { cursos_progresso: progresso },
+      });
+    } catch (_) {}
+  }, 800);
+}
+
+export async function carregarCursosNuvem() {
+  try {
+    const { supabase } = await import('../lib/supabaseClient.js');
+    const { data: { session } } = await supabase.auth.getSession();
+    const cloud = session?.user?.user_metadata?.cursos_progresso;
+    if (!cloud || typeof cloud !== 'object') return carregarProgressoCursos();
+
+    const local = carregarProgressoCursos();
+    const merged = { ...cloud };
+    for (const [k, v] of Object.entries(local)) {
+      if (k === '__ultimoCursoId') {
+        if (!merged[k]) merged[k] = v;
+        continue;
+      }
+      if (!merged[k] || Number(v?.ultimoAcesso || 0) >= Number(merged[k]?.ultimoAcesso || 0)) {
+        merged[k] = {
+          ...(merged[k] || {}),
+          ...v,
+          aulas: { ...(merged[k]?.aulas || {}), ...(v?.aulas || {}) },
+          tempoMinutos: Math.max(Number(merged[k]?.tempoMinutos || 0), Number(v?.tempoMinutos || 0)),
+        };
+      }
+    }
+    salvarProgressoCursos(merged);
+    return merged;
+  } catch {
+    return carregarProgressoCursos();
+  }
+}
+
+export async function registrarConclusaoAulaSupabase(duracaoMinutos = 15) {
+  try {
+    const { supabase } = await import('../lib/supabaseClient.js');
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session?.user) return;
+    await supabase.from('sessoes_estudo').insert({
+      user_id: session.user.id,
+      materia_id: null,
+      duracao_minutos: Math.max(5, Math.min(120, Math.round(duracaoMinutos || 15))),
+      tipo: 'curso',
+    });
+    await supabase.rpc('conceder_xp', { p_tipo: 'resumo_lido' }).catch(() => {});
+  } catch (_) {}
+}
+

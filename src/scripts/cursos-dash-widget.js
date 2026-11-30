@@ -7,6 +7,7 @@ import {
   CATALOGO_CURSOS,
   carregarProgressoCursos,
   calcularEstatisticasCurso,
+  carregarCursosNuvem,
 } from '../data/cursos-catalogo.js';
 
 function escaparHtml(str) {
@@ -94,7 +95,11 @@ function carregarCursosDash() {
 }
 
 if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', carregarCursosDash);
+  document.addEventListener('DOMContentLoaded', () => {
+    carregarCursosDash();
+    carregarCursosNuvem().then(carregarCursosDash).catch(() => {});
+  });
 } else {
   carregarCursosDash();
+  carregarCursosNuvem().then(carregarCursosDash).catch(() => {});
 }

@@ -9,6 +9,10 @@ import {
   salvarProgressoCursos,
   calcularEstatisticasCurso,
   encontrarProximaAula,
+  obterExercicioAula,
+  sincronizarCursosNuvem,
+  carregarCursosNuvem,
+  registrarConclusaoAulaSupabase,
 } from '../data/cursos-catalogo.js';
 import { lerObjetivo } from './objetivo.js';
 
@@ -34,6 +38,11 @@ function garantirRegistroCurso(progresso, cursoId) {
   return progresso[cursoId];
 }
 
+function persistirProgresso(p) {
+  salvarProgressoCursos(p);
+  sincronizarCursosNuvem(p);
+}
+
 function registrarAcessoAula(cursoId, mi, ai) {
   const p = carregarProgressoCursos();
   const cp = garantirRegistroCurso(p, cursoId);
@@ -41,7 +50,7 @@ function registrarAcessoAula(cursoId, mi, ai) {
   cp.ultimoAcesso = Date.now();
   cp.naLista = true;
   p.__ultimoCursoId = cursoId;
-  salvarProgressoCursos(p);
+  persistirProgresso(p);
 }
 
 function adicionarMinutosCurso(cursoId, minutos) {
@@ -49,37 +58,45 @@ function adicionarMinutosCurso(cursoId, minutos) {
   const cp = garantirRegistroCurso(p, cursoId);
   cp.tempoMinutos = Math.max(0, Number(cp.tempoMinutos || 0) + Number(minutos));
   cp.ultimoAcesso = Date.now();
-  salvarProgressoCursos(p);
+  persistirProgresso(p);
 }
 
 function alternarAulaConcluida(cursoId, mi, ai) {
   const p = carregarProgressoCursos();
   const cp = garantirRegistroCurso(p, cursoId);
   const key = `${mi}_${ai}`;
+  let concluiuAgora = false;
   if (cp.aulas[key]) {
     delete cp.aulas[key];
   } else {
     cp.aulas[key] = true;
     cp.naLista = true;
+    concluiuAgora = true;
   }
   cp.ultimaAula = { moduloIdx: Number(mi), aulaIdx: Number(ai) };
   cp.ultimoAcesso = Date.now();
   p.__ultimoCursoId = cursoId;
-  salvarProgressoCursos(p);
+  persistirProgresso(p);
+
+  if (concluiuAgora) {
+    const curso = CATALOGO_CURSOS.find(c => c.id === cursoId);
+    const aula = curso?.modulos[Number(mi)]?.aulas[Number(ai)];
+    registrarConclusaoAulaSupabase(aula?.duracaoMin || 15);
+  }
 }
 
 function alternarFavoritoCurso(cursoId) {
   const p = carregarProgressoCursos();
   const cp = garantirRegistroCurso(p, cursoId);
   cp.favorito = !cp.favorito;
-  salvarProgressoCursos(p);
+  persistirProgresso(p);
 }
 
 function alternarMinhaListaCurso(cursoId) {
   const p = carregarProgressoCursos();
   const cp = garantirRegistroCurso(p, cursoId);
   cp.naLista = !Boolean(cp.naLista);
-  salvarProgressoCursos(p);
+  persistirProgresso(p);
 }
 
 function formatarTempo(min) {
@@ -91,18 +108,7 @@ function formatarTempo(min) {
 }
 
 function getExercicioAula(curso, modulo, aula) {
-  if (aula.exercicio) return aula.exercicio;
-  return {
-    enunciado: `Sobre "${aula.titulo}" no preparatório ${curso.vestibular}, qual atitude garante maior retenção para a prova?`,
-    alternativas: [
-      `Estudar os subtópicos (${aula.subtopicos?.[0] || aula.materia}) e resolver questões reais da banca ${curso.vestibular}.`,
-      'Ler o título da aula sem praticar exercícios ou revisar depois.',
-      'Ignorar os critérios específicos cobrados pela instituição.',
-      'Decorar apenas palavras soltas fora do contexto da matéria.'
-    ],
-    correta: 0,
-    explicacao: `Para ${curso.vestibular}, unir o resumo de ${aula.materia} à resolução prática de questões fixa o conteúdo e revela o padrão de cobrança da banca.`
-  };
+  return obterExercicioAula(curso, aula);
 }
 
 function linkPraticaMateria(materia) {
@@ -598,6 +604,10 @@ function fecharModalCurso() {
 
 function iniciarCursos() {
   renderizarPagina();
+  carregarCursosNuvem().then(() => {
+    renderizarPagina();
+    if (cursoAbertoId) renderModalCurso();
+  }).catch(() => {});
 
   document.getElementById('busca-curso')?.addEventListener('input', renderizarPagina);
   document.getElementById('filtro-vestibular')?.addEventListener('change', renderizarPagina);

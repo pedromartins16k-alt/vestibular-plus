@@ -1022,6 +1022,72 @@ function atualizarPainelGamificacaoEMeta(perfil, sessoes = []) {
       </a>
     `).join('');
   }
+
+  // Evolução semanal (últimos 7 dias)
+  const evoEl = document.getElementById('dash-evolucao-semanal');
+  if (evoEl) {
+    const dias = [];
+    const nomesDias = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+    for (let i = 6; i >= 0; i--) {
+      const dt = new Date();
+      dt.setDate(dt.getDate() - i);
+      const key = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+      dias.push({ key, label: nomesDias[dt.getDay()], min: 0 });
+    }
+    const mapa = Object.fromEntries(dias.map(d => [d.key, d]));
+    sessoes.forEach(s => {
+      if (!s?.criado_em) return;
+      const d = new Date(s.criado_em);
+      const k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      if (mapa[k]) mapa[k].min += Number(s.duracao_minutos || 0);
+    });
+    const maxMin = Math.max(30, ...dias.map(d => d.min));
+    evoEl.innerHTML = dias.map(d => {
+      const altPct = d.min > 0 ? Math.max(12, Math.round((d.min / maxMin) * 100)) : 6;
+      return `
+        <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:5px;height:100%;justify-content:flex-end;" title="${d.label}: ${d.min} min">
+          <span style="font-size:0.68rem;color:var(--text-secondary);font-weight:600;">${d.min > 0 ? d.min + 'm' : ''}</span>
+          <div style="width:100%;max-width:34px;height:${altPct}%;border-radius:8px 8px 4px 4px;background:${d.min > 0 ? 'var(--gradient-primary)' : 'var(--border-color)'};transition:height .4s;"></div>
+          <span style="font-size:0.72rem;color:var(--text-secondary);font-weight:600;">${d.label}</span>
+        </div>
+      `;
+    }).join('');
+  }
+
+  // Atividades recentes
+  const ativEl = document.getElementById('dash-atividades-recentes');
+  if (ativEl) {
+    const labelsTipo = {
+      questoes: '✅ Questão resolvida',
+      simulado: '⏱️ Simulado finalizado',
+      resumo: '📚 Resumo estudado',
+      flashcards: '🧠 Flashcard revisado',
+      redacao: '✍️ Redação enviada',
+      diagnostico: '🧪 Diagnóstico realizado',
+      curso: '🎓 Aula em Meus Cursos',
+    };
+    const recentes = [...sessoes]
+      .filter(s => s?.criado_em)
+      .sort((a, b) => new Date(b.criado_em) - new Date(a.criado_em))
+      .slice(0, 5);
+
+    if (recentes.length === 0) {
+      ativEl.innerHTML = '<div style="padding:18px;text-align:center;color:var(--text-secondary);font-size:0.84rem;">Suas sessões recentes de estudo aparecerão aqui.</div>';
+    } else {
+      ativEl.innerHTML = recentes.map(s => {
+        const dt = new Date(s.criado_em);
+        const dataFmt = dt.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+        const horaFmt = dt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+        const titulo = labelsTipo[s.tipo] || '📖 Sessão de estudo';
+        return `
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border-radius:var(--radius-sm);border:1px solid var(--border-color);background:var(--bg-subtle);font-size:0.82rem;">
+            <span style="font-weight:600;">${titulo}</span>
+            <span style="font-size:0.74rem;color:var(--text-secondary);white-space:nowrap;">${s.duracao_minutos || 0} min · ${dataFmt} ${horaFmt}</span>
+          </div>
+        `;
+      }).join('');
+    }
+  }
 }
 
 function iniciarMenuAvatar() {
