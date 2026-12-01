@@ -995,7 +995,7 @@ function renderizarProjetosAluno(userId) {
         const checkbox = document.createElement('input');
         checkbox.type = 'checkbox';
         checkbox.checked = tarefa && typeof tarefa === 'object' && tarefa.concluida === true;
-        checkbox.setAttribute('aria-label', `Marcar etapa como ${checkbox.checked ? 'pendente' : 'concluída'}`);
+        checkbox.setAttribute('aria-label', `${checkbox.checked ? 'Desmarcar' : 'Concluir'} etapa: ${typeof tarefa === 'string' ? tarefa : String(tarefa?.titulo || tarefa?.texto || tarefa?.label || `Etapa ${indice + 1}`)}`);
         checkbox.style.cssText = 'margin-top:3px;min-width:18px;min-height:18px;accent-color:var(--color-primary-500);';
         const texto = document.createElement('span');
         texto.textContent = typeof tarefa === 'string' ? tarefa : String(tarefa?.titulo || tarefa?.texto || tarefa?.label || `Etapa ${indice + 1}`);
@@ -1017,6 +1017,8 @@ function renderizarProjetosAluno(userId) {
             alvo.status = totalOk === etapasAtuais.length ? 'concluido' : 'em_andamento';
             localStorage.setItem(chave, JSON.stringify(atual));
             renderizarProjetosAluno(userId);
+            const novoCard = [...container.querySelectorAll('[data-projeto-id]')].find(el => el.dataset.projetoId === String(projeto.id || ''));
+            novoCard?.querySelectorAll('input[type="checkbox"]')[indice]?.focus();
           } catch (_) {
             checkbox.checked = !checkbox.checked;
           }
