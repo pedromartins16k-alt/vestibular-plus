@@ -2,7 +2,7 @@
  * diagnostico.js — Lógica Oficial do Diagnóstico Inicial
  *
  * Características pedagógicas e técnicas:
- *  1. Seleção balanceada de questões reais do banco Supabase por matéria.
+ *  1. Seleção balanceada do acervo oficial, completada por questões autorais quando necessário.
  *  2. Sem correção imediata: o aluno responde, navega, altera e conclui conscientemente.
  *  3. Resumo pré-finalização: contagem de respondidas vs pendentes.
  *  4. Cálculo de desempenho real por matéria e classificação consistente (Inicial, Em desenvolvimento, Intermediário, Consolidado).
@@ -17,7 +17,7 @@ import materiasAssuntosData from '../data/materias-assuntos.json';
 import { QUESTOES_DIAGNOSTICO_FALLBACK } from '../data/questoes-diagnostico-fallback.js';
 
 const CONFIG = {
-  questoesPorMateria: 3, // 3 questões x 7 matérias = 21 questões reais
+  questoesPorMateria: 3, // até 3 questões por matéria, com amostra autoral se faltar conteúdo
   materias: [
     'Matemática',
     'Português',
@@ -154,7 +154,7 @@ function configurarBotoes() {
 }
 
 // ----------------------------------------------------------------
-// CARREGAMENTO DAS QUESTÕES REAIS DO SUPABASE
+// CARREGAMENTO DO ACERVO, COM FALLBACK AUTORAL
 // ----------------------------------------------------------------
 async function carregarQuestoes() {
   const porMateria = Object.fromEntries(CONFIG.materias.map(m => [m, []]));
