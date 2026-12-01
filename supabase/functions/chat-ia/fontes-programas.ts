@@ -48,7 +48,7 @@ export const FONTES_PROGRAMAS: FontePrograma[] = [
   },
   {
     id: "puc-campinas",
-    nomes: ["puc", "puc campinas", "pontificia universidade catolica de campinas"],
+    nomes: ["puc campinas", "pontificia universidade catolica de campinas"],
     edicao: "Vestibular 2027 – 1º semestre",
     tipo: "programa_edicao",
     instituicao: "PUC-Campinas",
@@ -69,7 +69,7 @@ export function buscarFontePrograma(vestibular: string): FontePrograma | undefin
   return FONTES_PROGRAMAS.find((fonte) =>
     fonte.nomes.some((nome) => {
       const alias = normalizarFonte(nome);
-      return alvo === alias || alvo.includes(alias) || alias.includes(alvo);
+      return alvo === alias || alvo.includes(alias);
     })
   );
 }
