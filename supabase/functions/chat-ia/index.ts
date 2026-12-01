@@ -100,6 +100,33 @@ function normalizar(v: string) {
   return v.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "");
 }
 
+function extrairTermosAcervo(texto: string, materia?: string, vestibular?: string): string[] {
+  const tokens = (valor: string) => valor.normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  const ignorar = new Set([
+    "quero", "preciso", "estudar", "estudo", "estudando", "aprender", "aprenda",
+    "revisar", "revisao", "dominar", "explica", "explique", "ajuda", "ajude",
+    "crie", "criar", "monte", "montar", "gere", "gerar", "prepare", "preparar",
+    "organize", "organizar", "faca", "fazer", "material", "materiais", "estudo",
+    "lista", "plano", "cronograma", "roteiro", "guia", "pacote", "resumo", "resumos",
+    "questao", "questoes", "flashcard", "flashcards", "simulado", "simulados",
+    "assunto", "assuntos", "conteudo", "conteudos", "materia", "materias",
+    "vestibular", "vestibulares", "prova", "provas", "edital", "edicoes", "edicao",
+    "banca", "cai", "caem", "cobrado", "cobrada", "cobrados", "cobradas",
+    "para", "pra", "pro", "por", "favor", "sobre", "com", "de", "da", "das", "do",
+    "dos", "em", "no", "na", "nos", "nas", "o", "a", "os", "as", "um", "uma",
+    "uns", "umas", "me", "meu", "minha", "esse", "essa", "isso", "como", "qual",
+    "quais", "que", "e", "ou", "sem", "mais", "menos", "cada", "todo", "toda",
+  ]);
+  const contexto = new Set([...tokens(materia || ""), ...tokens(vestibular || "")]);
+  return [...new Set(tokens(texto).filter((t) => t.length >= 4 && !/^\\d+$/.test(t) && !ignorar.has(t) && !contexto.has(t)))].slice(0, 10);
+}
+
 type PermissoesAcervoTutor = { bancoCompleto: boolean; acessoFlashcards: boolean };
 
 async function carregarPermissoesAcervoTutor(userId: string): Promise<PermissoesAcervoTutor> {
@@ -140,7 +167,7 @@ type MaterialAcervoEncontrado = {
 type ResultadoAcervoTutor = { contexto: string; encontrados: MaterialAcervoEncontrado[] };
 
 // Recupera conteúdo já cadastrado, sem gravar no banco. Falhas no acervo não interrompem o chat.
-async function carregarMateriaisAcervo(vestibular: string | undefined, materia: string | undefined, tema: string | undefined, permissoes: PermissoesAcervoTutor): Promise<ResultadoAcervoTutor> {
+async function carregarMateriaisAcervo(vestibular: string | undefined, materia: string | undefined, tema: string | undefined, termosBusca: string[], permissoes: PermissoesAcervoTutor): Promise<ResultadoAcervoTutor> {
   const vazio: ResultadoAcervoTutor = { contexto: "", encontrados: [] };
   if (!vestibular && !materia && !tema) return vazio;
 
@@ -224,10 +251,20 @@ async function carregarMateriaisAcervo(vestibular: string | undefined, materia: 
       x.verso || "",
     ].join(" "));
     const porTema = (items: any[]) => {
-      let elegiveis = materiaCatalogo ? items.filter((x) => x.materia_id === materiaCatalogo.id) : items;
+      const elegiveis = materiaCatalogo ? items.filter((x) => x.materia_id === materiaCatalogo.id) : items;
       const temaTerm = tema ? normalizar(tema) : "";
-      if (temaTerm) return elegiveis.filter((x) => assuntoDe(x).includes(temaTerm));
-      return elegiveis;
+      if (temaTerm) {
+        const correspondentes = elegiveis.filter((x) => assuntoDe(x).includes(temaTerm));
+        if (correspondentes.length) return correspondentes;
+      }
+      if (termosBusca.length) {
+        const ranqueados = elegiveis.map((item) => ({
+          item,
+          score: termosBusca.reduce((total, termo) => total + (assuntoDe(item).includes(termo) ? 1 : 0), 0),
+        })).filter((x) => x.score > 0).sort((a, b) => b.score - a.score);
+        if (ranqueados.length) return ranqueados.map((x) => x.item);
+      }
+      return temaTerm ? [] : elegiveis;
     };
 
     const resumosRelevantes = porTema(resumos);
@@ -521,8 +558,9 @@ Deno.serve(async (req: Request) => {
     const instrucaoPucAmbigua = alvoDoTexto?.ambiguo ? "O aluno mencionou PUC sem especificar instituição/campus. Não assuma a PUC-Campinas ou outra PUC; peça que identifique a universidade antes de afirmar programa ou regras." : "";
     const contextoDoChat = [dados.contexto, instrucaoPucAmbigua].filter(Boolean).join("\n") || undefined;
     const temaMencionado = dados.tema || detectarTemaCurricular(dados.mensagem);
+    const termosBusca = extrairTermosAcervo(dados.mensagem, dados.materia, vestibularMencionado);
     const permissoesAcervo = await carregarPermissoesAcervoTutor(userId);
-    const acervoTutor = await carregarMateriaisAcervo(vestibularMencionado, dados.materia, temaMencionado, permissoesAcervo);
+    const acervoTutor = await carregarMateriaisAcervo(vestibularMencionado, dados.materia, temaMencionado, termosBusca, permissoesAcervo);
     const materiaisAcervo = acervoTutor.contexto;
     const pediuPacoteDeEstudo = (
       /\b(crie|criar|monte|montar|gere|gerar|prepare|preparar|organize|organizar|fa[cç]a|quero|preciso|elabore|elaborar|me ajude|me ajuda)\b/i.test(dados.mensagem) &&
