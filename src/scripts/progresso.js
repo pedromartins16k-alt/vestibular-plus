@@ -33,7 +33,7 @@ async function iniciar() {
 
   const promessaSessoes = supabase
     .from('sessoes_estudo')
-    .select('materia_id, duracao_minutos, tipo')
+    .select('materia_id, duracao_minutos, tipo, acertou')
     .eq('user_id', userId);
 
   const promessaConquistas = supabase
@@ -81,27 +81,31 @@ async function iniciar() {
   (sessoes || []).forEach(s => {
     if (!s.materia_id) return;
     if (!porMateria[s.materia_id]) {
-      porMateria[s.materia_id] = { minutos: 0, resumo: 0, questoes: 0, flashcards: 0, simulado: 0, curso: 0 };
+      porMateria[s.materia_id] = { minutos: 0, resumo: 0, questoes: 0, questoesTentadas: 0, acertos: 0, flashcards: 0, simulado: 0, curso: 0 };
     }
     porMateria[s.materia_id].minutos += s.duracao_minutos || 0;
     if (porMateria[s.materia_id][s.tipo] !== undefined) porMateria[s.materia_id][s.tipo]++;
+    if (s.tipo === 'questoes') {
+      porMateria[s.materia_id].questoesTentadas++;
+      if (s.acertou === true) porMateria[s.materia_id].acertos++;
+    }
   });
 
   listaEl.innerHTML = materias.map(m => {
-    const dados = porMateria[m.id] || { minutos: 0, resumo: 0, questoes: 0, flashcards: 0, simulado: 0, curso: 0 };
-    const percentual = totalMinutos > 0 ? Math.round((dados.minutos / totalMinutos) * 100) : 0;
+    const dados = porMateria[m.id] || { minutos: 0, resumo: 0, questoes: 0, questoesTentadas: 0, acertos: 0, flashcards: 0, simulado: 0, curso: 0 };
+    const percentual = dados.questoesTentadas > 0 ? Math.round((dados.acertos / dados.questoesTentadas) * 100) : null;
     const horas = (dados.minutos / 60).toFixed(1).replace(/\.0$/, '');
     return `
       <div class="card progresso-item">
         <div class="progresso-topo">
           <div class="progresso-nome"><span class="materia-dot" style="background:${m.cor}"></span>${m.nome}</div>
-          <div class="progresso-percentual">${percentual}%</div>
+          <div class="progresso-percentual">${percentual === null ? 'Sem dados' : percentual + '% de acertos'}</div>
         </div>
-        <div class="prog-track"><div class="prog-fill" style="width:${percentual}%; background:${m.cor}"></div></div>
+        <div class="prog-track"><div class="prog-fill" style="width:${percentual ?? 0}%; background:${m.cor}"></div></div>
         <div class="progresso-meta">
           <span>${horas}h estudadas</span>
           <span>${dados.resumo} resumo${dados.resumo === 1 ? '' : 's'}</span>
-          <span>${dados.questoes} questõe${dados.questoes === 1 ? '' : 's'}</span>
+          <span>${dados.questoesTentadas} questões respondidas · ${dados.acertos} acertos</span>
           <span>${dados.flashcards} flashcard${dados.flashcards === 1 ? '' : 's'}</span>
           <span>${dados.simulado} simulado${dados.simulado === 1 ? '' : 's'}</span>
           ${dados.curso > 0 ? `<span>${dados.curso} aula${dados.curso === 1 ? '' : 's'}</span>` : ''}
