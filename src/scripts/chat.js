@@ -55,6 +55,7 @@ const VESTIBULARES_DISPONIVEIS = [
 const LS_VESTIBULAR_KEY = 'vp_tutor_vestibular';
 let vestibularAtivo = localStorage.getItem(LS_VESTIBULAR_KEY) || 'enem';
 let contextoAluno = null; // carregado assincronamente
+let modoTutorAtivo = 'normal';
 
 const STORAGE_HISTORICO_KEY = 'vestibular_chat_sessoes';
 
@@ -112,6 +113,7 @@ async function iniciar() {
 
   // Injeta seletor de vestibular no header do chat
   injetarSeletorVestibular();
+  injetarControlesTutor();
 
   // Carrega matérias e saldo de uso paralelamente
   let materias = null;
@@ -155,14 +157,28 @@ async function iniciar() {
 // ── Contexto do aluno ──────────────────────────────────────────────────────────
 async function carregarContextoAluno(uid) {
   try {
-    const [{ data: objetivoRow }, { data: sessoes }] = await Promise.all([
+    const [{ data: objetivoRow }, { data: sessoes }, { data: diagnosticoRow }] = await Promise.all([
       supabase.from('objetivos_usuario').select('objetivo_json').eq('user_id', uid).maybeSingle(),
       supabase.from('sessoes_estudo')
         .select('materia_id, duracao_minutos, acertou, tipo')
         .eq('user_id', uid)
         .order('criado_em', { ascending: false })
         .limit(50),
+      supabase.from('diagnostico_resultados')
+        .select('resultado, assuntos, percentual, realizado_em')
+        .eq('user_id', uid)
+        .order('realizado_em', { ascending: false })
+        .limit(1)
+        .maybeSingle(),
     ]);
+
+    let diagnostico = diagnosticoRow || null;
+    if (!diagnostico) {
+      try {
+        const raw = localStorage.getItem(`vestibular_diagnostico_${uid}`);
+        diagnostico = raw ? JSON.parse(raw) : null;
+      } catch (_) {}
+    }
 
     let objetivo = objetivoRow?.objetivo_json || null;
     if (!objetivo) {
@@ -188,7 +204,36 @@ async function carregarContextoAluno(uid) {
       ? await supabase.from('materias').select('id, nome').in('id', idsDificuldade)
       : { data: [] };
     const nomePorId = new Map((materiasDificuldade || []).map(m => [m.id, m.nome]));
-    const dificuldades = idsDificuldade.map(id => nomePorId.get(id)).filter(Boolean);
+    const dificuldadesSessoes = idsDificuldade.map(id => nomePorId.get(id)).filter(Boolean);
+    const resultadoDiag = diagnostico?.resultado || diagnostico?.resultados_por_materia || {};
+    const pontuacoes = Object.entries(resultadoDiag)
+      .map(([materia, dados]) => {
+        const total = Number(dados?.total || 0);
+        const percentual = Number(dados?.percentual ?? (total ? Math.round((Number(dados?.acertos || 0) / total) * 100) : NaN));
+        return { materia, total, percentual };
+      })
+      .filter(item => item.total > 0 && Number.isFinite(item.percentual));
+    const dificuldadesDiagnostico = pontuacoes
+      .filter(item => item.percentual < 60)
+      .sort((a, b) => a.percentual - b.percentual)
+      .slice(0, 5)
+      .map(item => item.materia);
+    const pontosFortes = pontuacoes
+      .filter(item => item.percentual >= 75)
+      .sort((a, b) => b.percentual - a.percentual)
+      .slice(0, 3)
+      .map(item => item.materia);
+    const assuntosDificuldade = Object.entries(diagnostico?.assuntos || {})
+      .flatMap(([materia, assuntos]) => Object.entries(assuntos || {}).map(([assunto, dados]) => {
+        const total = Number(dados?.total || 0);
+        const percentual = Number(dados?.percentual ?? (total ? Math.round((Number(dados?.acertos || 0) / total) * 100) : NaN));
+        return { materia, assunto, total, percentual };
+      }))
+      .filter(item => item.total > 0 && Number.isFinite(item.percentual) && item.percentual < 60)
+      .sort((a, b) => a.percentual - b.percentual)
+      .slice(0, 5)
+      .map(item => `${item.materia}: ${item.assunto} (${item.percentual}%)`);
+    const dificuldades = [...new Set([...dificuldadesDiagnostico, ...dificuldadesSessoes])].slice(0, 8);
 
     const nomeVestibular = objetivo?.vestibular_nome || objetivo?.vestibular || objetivo?.vestibular_id || '';
     const normalizarVestibular = valor => String(valor || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -220,6 +265,9 @@ async function carregarContextoAluno(uid) {
       data_prova: objetivo?.data_prova || null,
       plano: planoInfo.nome,
       dificuldades,
+      assuntos_dificuldade: assuntosDificuldade,
+      pontos_fortes: pontosFortes,
+      tem_diagnostico: Boolean(diagnostico),
     };
   } catch (_) {
     return null;
@@ -1525,8 +1573,85 @@ function renderErro(texto) {
   rolarParaFinal();
 }
 
+function injetarControlesTutor() {
+  if (!formEl || document.getElementById('vp-modos-tutor')) return;
+  const grupo = document.createElement('div');
+  grupo.id = 'vp-modos-tutor';
+  grupo.setAttribute('role', 'group');
+  grupo.setAttribute('aria-label', 'Escolha como o tutor deve ajudar nesta mensagem');
+  grupo.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 10px;';
+  const rotulo = document.createElement('span');
+  rotulo.textContent = 'Modo de ajuda:';
+  rotulo.style.cssText = 'font-size:.78rem;color:var(--text-secondary);font-weight:600;margin-right:2px;';
+  grupo.appendChild(rotulo);
+
+  [
+    ['normal', '💬 Conversar'],
+    ['dica', '💡 Só uma dica'],
+    ['passo_a_passo', '🧭 Ensinar passo a passo'],
+    ['quiz', '🎯 Me testar'],
+  ].forEach(([modo, texto]) => {
+    const botao = document.createElement('button');
+    botao.type = 'button';
+    botao.dataset.modoTutor = modo;
+    botao.textContent = texto;
+    botao.setAttribute('aria-pressed', modo === modoTutorAtivo ? 'true' : 'false');
+    botao.style.cssText = 'border:1px solid var(--border-color);border-radius:999px;padding:7px 11px;background:var(--bg-elevated);color:var(--text-primary);font:inherit;font-size:.78rem;cursor:pointer;min-height:36px;';
+    botao.addEventListener('click', () => {
+      modoTutorAtivo = modo;
+      atualizarControlesTutor();
+    });
+    grupo.appendChild(botao);
+  });
+  formEl.parentElement?.insertBefore(grupo, formEl);
+}
+
+function atualizarControlesTutor() {
+  document.querySelectorAll('#vp-modos-tutor [data-modo-tutor]').forEach(botao => {
+    const ativo = botao.dataset.modoTutor === modoTutorAtivo;
+    botao.setAttribute('aria-pressed', ativo ? 'true' : 'false');
+    botao.style.borderColor = ativo ? 'var(--color-primary-500, #7c3aed)' : 'var(--border-color)';
+    botao.style.background = ativo ? 'rgba(var(--color-primary-rgb, 124,58,237),.14)' : 'var(--bg-elevated)';
+  });
+}
+
+function renderizarFontesOficiais(linha, fontes) {
+  if (!linha || !Array.isArray(fontes) || !fontes.length) return;
+  const bubble = linha.querySelector('.msg-bubble');
+  if (!bubble) return;
+  const caixa = document.createElement('aside');
+  caixa.setAttribute('aria-label', 'Fontes oficiais consultadas');
+  caixa.style.cssText = 'margin-top:14px;padding:11px 13px;border:1px solid var(--border-color);border-radius:12px;background:var(--bg-elevated);font-size:.82rem;line-height:1.45;';
+  const titulo = document.createElement('strong');
+  titulo.textContent = '📚 Fonte oficial para conferir';
+  caixa.appendChild(titulo);
+  fontes.forEach(fonte => {
+    if (!fonte || typeof fonte.url !== 'string') return;
+    let url;
+    try { url = new URL(fonte.url); } catch (_) { return; }
+    if (url.protocol !== 'https:') return;
+    const item = document.createElement('div');
+    item.style.marginTop = '7px';
+    const link = document.createElement('a');
+    link.href = url.href;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.textContent = [fonte.instituicao, fonte.titulo, fonte.edicao].filter(Boolean).join(' · ');
+    link.style.cssText = 'color:var(--color-primary-500, #7c3aed);font-weight:700;';
+    item.appendChild(link);
+    if (fonte.observacao) {
+      const nota = document.createElement('div');
+      nota.textContent = fonte.observacao;
+      nota.style.cssText = 'margin-top:3px;color:var(--text-secondary);';
+      item.appendChild(nota);
+    }
+    caixa.appendChild(item);
+  });
+  if (caixa.childElementCount > 1) bubble.appendChild(caixa);
+}
+
 // Envio para a Edge Function do Supabase
-async function enviarMensagem(mensagem) {
+async function enviarMensagem(mensagem, modoTutor = 'normal') {
   // 1. Verifica cota antes de processar
   try {
     const { data: checagem } = await supabase.rpc('consultar_uso_diario', { p_tipo: 'chat' });
@@ -1591,6 +1716,7 @@ async function enviarMensagem(mensagem) {
         body: {
           mensagem,
           historico,
+          modo_tutor: modoTutor,
           materia: materiaEnvio || undefined,
           vestibular: vestibularAtivo || undefined,
           contexto_aluno: contextoAluno ? {
@@ -1600,6 +1726,9 @@ async function enviarMensagem(mensagem) {
             data_prova: contextoAluno.data_prova,
             plano: contextoAluno.plano,
             dificuldades: contextoAluno.dificuldades,
+            assuntos_dificuldade: contextoAluno.assuntos_dificuldade,
+            pontos_fortes: contextoAluno.pontos_fortes,
+            tem_diagnostico: contextoAluno.tem_diagnostico,
           } : undefined,
         },
       });
@@ -1650,8 +1779,9 @@ async function enviarMensagem(mensagem) {
     removerCarregando();
 
     if (data?.resposta) {
-      renderMensagem('tutor', data.resposta);
-      historico.push({ role: 'assistente', texto: data.resposta });
+      const linhaTutor = renderMensagem('tutor', data.resposta);
+      renderizarFontesOficiais(linhaTutor, data.fontes_oficiais);
+      historico.push({ role: 'assistente', texto: data.resposta, fontes_oficiais: data.fontes_oficiais || [] });
 
       // A Edge Function já reserva e registra o uso; o front-end apenas atualiza o indicador com data.uso.
       if (solicitouFlashcards || data.estudo_guiado) {
@@ -1815,7 +1945,8 @@ function carregarSessaoHistorico(sessao) {
       renderMensagem('user', msg.texto);
       historico.push(msg);
     } else {
-      renderMensagem('tutor', msg.texto);
+      const linhaTutor = renderMensagem('tutor', msg.texto);
+      renderizarFontesOficiais(linhaTutor, msg.fontes_oficiais);
       historico.push(msg);
     }
   });
@@ -1926,6 +2057,9 @@ function configurarEventosUI() {
     e.preventDefault();
     const texto = inputEl.value.trim();
     if (!texto || enviando) return;
+    const modoDoEnvio = modoTutorAtivo;
+    modoTutorAtivo = 'normal';
+    atualizarControlesTutor();
 
     enviando = true;
     btnEnviar.disabled = true;
@@ -1934,7 +2068,7 @@ function configurarEventosUI() {
     ajustarAlturaTextarea();
 
     try {
-      await enviarMensagem(texto);
+      await enviarMensagem(texto, modoDoEnvio);
     } finally {
       enviando = false;
       btnEnviar.disabled = false;
