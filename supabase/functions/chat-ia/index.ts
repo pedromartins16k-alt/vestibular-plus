@@ -1,5 +1,5 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { buscarFontePrograma } from "./fontes-programas.ts";
+import { buscarFontePrograma, detectarFontePrograma } from "./fontes-programas.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY")!;
@@ -402,7 +402,8 @@ Deno.serve(async (req: Request) => {
     if ("erroResp" in dados) return dados.erroResp;
 
     // Consulta o acervo antes de consumir o limite. O conteúdo é somente leitura e falha de busca é tolerada.
-    const materiaisAcervo = await carregarMateriaisAcervo(dados.vestibular, dados.materia, dados.tema);
+    const vestibularMencionado = dados.vestibular || detectarFontePrograma(dados.mensagem)?.nomes[0];
+    const materiaisAcervo = await carregarMateriaisAcervo(vestibularMencionado, dados.materia, dados.tema);
 
     // 3) LIMITE DIÁRIO + INTERVALO MÍNIMO + RESERVA (atômico no banco), ANTES da Groq
     const uso = await reservarUso(authHeader);
