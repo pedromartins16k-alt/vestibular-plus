@@ -45,6 +45,7 @@ const VESTIBULARES_DISPONIVEIS = [
   { id: 'unicamp',  label: 'UNICAMP' },
   { id: 'unesp',    label: 'UNESP' },
   { id: 'pucsp',    label: 'PUC-SP' },
+  { id: 'puccampinas', label: 'PUC-Campinas' },
   { id: 'famerp',   label: 'FAMERP' },
   { id: 'unifesp',  label: 'UNIFESP' },
   { id: 'mackenzie',label: 'Mackenzie' },
@@ -154,18 +155,22 @@ async function iniciar() {
 // ── Contexto do aluno ──────────────────────────────────────────────────────────
 async function carregarContextoAluno(uid) {
   try {
-    const { data: objetivo } = await supabase
-      .from('objetivos')
-      .select('vestibular, curso, data_prova')
-      .eq('user_id', uid)
-      .maybeSingle();
+    const [{ data: objetivoRow }, { data: sessoes }] = await Promise.all([
+      supabase.from('objetivos_usuario').select('objetivo_json').eq('user_id', uid).maybeSingle(),
+      supabase.from('sessoes_estudo')
+        .select('materia_id, duracao_minutos, acertou, tipo')
+        .eq('user_id', uid)
+        .order('criado_em', { ascending: false })
+        .limit(50),
+    ]);
 
-    const { data: sessoes } = await supabase
-      .from('sessoes_estudo')
-      .select('materia_id, duracao_minutos, acertou, tipo')
-      .eq('user_id', uid)
-      .order('criado_em', { ascending: false })
-      .limit(50);
+    let objetivo = objetivoRow?.objetivo_json || null;
+    if (!objetivo) {
+      try {
+        const raw = localStorage.getItem(`vestibular_objetivo_${uid}`);
+        objetivo = raw ? JSON.parse(raw) : null;
+      } catch (_) {}
+    }
 
     const mapaMaterias = {};
     (sessoes || []).forEach(s => {
@@ -175,34 +180,43 @@ async function carregarContextoAluno(uid) {
       if (s.acertou) mapaMaterias[s.materia_id].acertos++;
     });
 
-    const dificuldades = Object.entries(mapaMaterias)
+    const idsDificuldade = Object.entries(mapaMaterias)
       .filter(([_, v]) => v.total >= 3 && v.acertos / v.total < 0.5)
       .map(([id]) => id)
       .slice(0, 5);
+    const { data: materiasDificuldade } = idsDificuldade.length
+      ? await supabase.from('materias').select('id, nome').in('id', idsDificuldade)
+      : { data: [] };
+    const nomePorId = new Map((materiasDificuldade || []).map(m => [m.id, m.nome]));
+    const dificuldades = idsDificuldade.map(id => nomePorId.get(id)).filter(Boolean);
 
-    if (objetivo?.vestibular) {
-      const id = objetivo.vestibular.toLowerCase().replace(/[^a-z]/g, '');
-      const encontrado = VESTIBULARES_DISPONIVEIS.find(
-        v => v.id === id || v.label.toLowerCase() === objetivo.vestibular.toLowerCase()
-      );
-      if (encontrado) {
-        vestibularAtivo = encontrado.id;
-        try { localStorage.setItem(LS_VESTIBULAR_KEY, vestibularAtivo); } catch (_) {}
-        const sel = document.getElementById('tutor-vestibular-select');
-        // Atualiza o dropdown customizado se já estiver renderizado
-        if (sel) {
-          const currentLabel = document.getElementById('tutor-vest-current');
-          if (currentLabel) currentLabel.textContent = encontrado.label;
-          document.querySelectorAll('.tutor-vest-option').forEach(o => {
-            o.classList.toggle('active', o.dataset.value === vestibularAtivo);
-          });
-        }
+    const nomeVestibular = objetivo?.vestibular_nome || objetivo?.vestibular || objetivo?.vestibular_id || '';
+    const normalizarVestibular = valor => String(valor || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    const vestibularNormalizado = normalizarVestibular(nomeVestibular);
+    const encontrado = vestibularNormalizado ? VESTIBULARES_DISPONIVEIS.find(v => {
+      const id = normalizarVestibular(v.id);
+      const label = normalizarVestibular(v.label);
+      return vestibularNormalizado === id || vestibularNormalizado === label ||
+        vestibularNormalizado.includes(id) || vestibularNormalizado.includes(label);
+    }) : null;
+
+    if (encontrado) {
+      vestibularAtivo = encontrado.id;
+      try { localStorage.setItem(LS_VESTIBULAR_KEY, vestibularAtivo); } catch (_) {}
+      const sel = document.getElementById('tutor-vestibular-select');
+      if (sel) {
+        const currentLabel = document.getElementById('tutor-vest-current');
+        if (currentLabel) currentLabel.textContent = encontrado.label;
+        document.querySelectorAll('.tutor-vest-option').forEach(o => {
+          o.classList.toggle('active', o.dataset.value === vestibularAtivo);
+        });
       }
     }
 
     return {
-      vestibular: objetivo?.vestibular || vestibularAtivo,
+      vestibular: encontrado?.id || nomeVestibular || vestibularAtivo,
       curso: objetivo?.curso || null,
+      universidade: objetivo?.universidade || null,
       data_prova: objetivo?.data_prova || null,
       plano: planoInfo.nome,
       dificuldades,
@@ -430,6 +444,12 @@ const SUGESTOES_POR_VESTIBULAR = {
     'Conteúdos mais cobrados em Química na UNESP.',
     'Como funciona a redação da UNESP?',
     'Dicas para Língua Portuguesa na prova da UNESP.',
+  ],
+  puccampinas: [
+    'Como funciona a prova geral e específica da PUC-Campinas?',
+    'Quais conteúdos aparecem nas provas recentes da PUC-Campinas?',
+    'Crie um plano de estudo para o Vestibular PUC-Campinas.',
+    'Como treinar questões usando os livretes oficiais da PUC-Campinas?',
   ],
   pucsp: [
     'Como é a prova da PUC-SP? Fases e conteúdos.',
@@ -1576,6 +1596,8 @@ async function enviarMensagem(mensagem) {
           contexto_aluno: contextoAluno ? {
             vestibular: contextoAluno.vestibular,
             curso: contextoAluno.curso,
+            universidade: contextoAluno.universidade,
+            data_prova: contextoAluno.data_prova,
             plano: contextoAluno.plano,
             dificuldades: contextoAluno.dificuldades,
           } : undefined,
