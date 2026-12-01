@@ -1672,7 +1672,7 @@ function renderizarMateriaisEncontrados(linha, materiais) {
 
     const origem = document.createElement('div');
     const etiquetas = [
-      material.vinculoVestibular ? 'Vínculo cadastrado para o vestibular' : 'Acervo geral · edital não confirmado',
+      material.vinculoVestibular ? 'Vínculo cadastrado: ' + String(material.vestibular || 'vestibular') + ' · associação não confirma o edital' : 'Acervo geral · edital não confirmado',
       material.fonte ? 'Fonte cadastrada: ' + String(material.fonte) : '',
       material.ano ? 'Ano: ' + String(material.ano) : '',
     ].filter(Boolean);
