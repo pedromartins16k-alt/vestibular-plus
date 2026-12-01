@@ -150,6 +150,21 @@ async function iniciar() {
   configurarEventosUI();
   configurarDrawerHistorico();
 
+  // Recebe uma questão encaminhada pelo aluno e deixa o pedido pronto para envio.
+  const origem = new URLSearchParams(window.location.search).get('origem');
+  if (origem === 'questao') {
+    let textoQuestao = '';
+    try {
+      textoQuestao = sessionStorage.getItem('vp_questao_para_tutor') || '';
+      sessionStorage.removeItem('vp_questao_para_tutor');
+    } catch (_) {}
+    if (textoQuestao && inputEl) {
+      inputEl.value = textoQuestao.slice(0, 3500);
+      ajustarAlturaTextarea();
+      inputEl.focus();
+    }
+  }
+
   iniciarNotificacoes(userId);
   iniciarBusca();
 }
