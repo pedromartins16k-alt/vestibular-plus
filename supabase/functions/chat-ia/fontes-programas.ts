@@ -75,9 +75,13 @@ export function buscarFontePrograma(vestibular: string): FontePrograma | undefin
 }
 
 // Reconhece apenas instituições citadas como termos completos no pedido; nomes ambíguos não são inferidos.
+function normalizarFrase(valor: string): string {
+  return valor.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().replace(/\s+/g, " ");
+}
+
 export function detectarFontePrograma(texto: string): FontePrograma | undefined {
-  const frase = " " + normalizarFonte(texto).trim() + " ";
+  const frase = " " + normalizarFrase(texto) + " ";
   return FONTES_PROGRAMAS.find((fonte) =>
-    fonte.nomes.some((nome) => frase.includes(" " + normalizarFonte(nome) + " "))
+    fonte.nomes.some((nome) => frase.includes(" " + normalizarFrase(nome) + " "))
   );
 }
