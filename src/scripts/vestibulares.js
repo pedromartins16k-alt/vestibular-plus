@@ -248,28 +248,40 @@ async function carregarVestibulares() {
     }
   } catch (_) {}
 
-  // Se o banco não tiver todos os vestibulares ou estiver vazio, enriquece com dados oficiais do JSON
+  // Complementa o banco com os vestibulares do catálogo oficial, sem duplicar
+  // quando a linha cadastrada já representa a mesma instituição e edição.
   try {
     const dadosOficiais = vestibularesOficiaisData?.vestibulares || [];
+    const normalizarChave = valor => String(valor || '')
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase().replace(/[^a-z0-9]+/g, '');
 
-    // Mapeia para o formato esperado pelo renderer se não houver dados no banco
-    if (!dataFinal.length) {
-      dataFinal = dadosOficiais.map(v => ({
-        id: v.id,
-        nome: `${v.nome} ${v.edicao}`,
-        instituicao: v.instituicao,
-        cidade: 'São Paulo',
-        estado: 'SP',
-        tipo_prova: v.primeira_fase?.total_questoes ? `${v.primeira_fase.total_questoes} questões (${v.primeira_fase.duracao_horas}h)` : 'A confirmar',
-        inscricao_inicio: v.inscricoes?.inicio,
-        inscricao_fim: v.inscricoes?.fim,
-        data_prova: v.primeira_fase?.data,
-        descricao: v.nota_importante ? `${v.descricao} ⚠️ ${v.nota_importante}` : v.descricao,
-        link_oficial: v.website_oficial,
-        link_edital: v.fonte,
-        aceita_treineiro: true
-      }));
-    }
+    const oficiaisFaltantes = dadosOficiais.filter(v => {
+      const nomeBase = normalizarChave(v.sigla || v.nome);
+      const edicao = normalizarChave(v.edicao);
+      return !dataFinal.some(registro => {
+        if (registro.id === v.id) return true;
+        const nomeExistente = normalizarChave(registro.nome);
+        const mesmaInstituicao = nomeBase && nomeExistente.includes(nomeBase);
+        const mesmaEdicao = !edicao || nomeExistente.includes(edicao);
+        return mesmaInstituicao && mesmaEdicao;
+      });
+    }).map(v => ({
+      id: v.id,
+      nome: `${v.nome} ${v.edicao}`,
+      instituicao: v.instituicao,
+      cidade: 'São Paulo',
+      estado: 'SP',
+      tipo_prova: v.primeira_fase?.total_questoes ? `${v.primeira_fase.total_questoes} questões (${v.primeira_fase.duracao_horas}h)` : 'A confirmar',
+      inscricao_inicio: v.inscricoes?.inicio,
+      inscricao_fim: v.inscricoes?.fim,
+      data_prova: v.primeira_fase?.data,
+      descricao: v.nota_importante ? `${v.descricao} ⚠️ ${v.nota_importante}` : v.descricao,
+      link_oficial: v.website_oficial,
+      link_edital: v.fonte,
+      aceita_treineiro: true
+    }));
+    dataFinal.push(...oficiaisFaltantes);
   } catch (err) {
     console.warn('[vestibulares] Erro ao processar dados de vestibulares:', err);
   }
@@ -278,6 +290,22 @@ async function carregarVestibulares() {
     vestibularesListaEl.innerHTML = `<p class="empty-state">Nenhum vestibular cadastrado ainda.</p>`;
     return;
   }
+
+  // Prioriza edições futuras; mantém as anteriores visíveis para consulta,
+  // com status explícito de prova já realizada.
+  const inicioHoje = new Date();
+  inicioHoje.setHours(0, 0, 0, 0);
+  const obterDataProva = item => item.data_prova ? new Date(item.data_prova + 'T00:00:00') : null;
+  dataFinal.sort((a, b) => {
+    const dataA = obterDataProva(a);
+    const dataB = obterDataProva(b);
+    const futuraA = Boolean(dataA && !Number.isNaN(dataA.getTime()) && dataA >= inicioHoje);
+    const futuraB = Boolean(dataB && !Number.isNaN(dataB.getTime()) && dataB >= inicioHoje);
+    if (futuraA !== futuraB) return futuraA ? -1 : 1;
+    if (futuraA && futuraB) return dataA - dataB;
+    if (dataA && dataB) return dataB - dataA;
+    return dataA ? -1 : dataB ? 1 : 0;
+  });
 
   vestibularesCache = dataFinal;
   vestibularesListaEl.innerHTML = dataFinal.map(v => renderVestibularCard(v)).join('');
@@ -299,6 +327,12 @@ function renderVestibularCard(v) {
     }
   }
 
+  const dataProva = v.data_prova ? new Date(v.data_prova + 'T00:00:00') : null;
+  const provaRealizada = dataProva && !Number.isNaN(dataProva.getTime()) && dataProva < new Date(new Date().setHours(0, 0, 0, 0));
+  const statusProvaHtml = provaRealizada
+    ? `<span class="status-pill status-encerrada">Edição concluída · confira a próxima edição no site oficial</span>`
+    : '';
+
   const badgeTreineiro = v.aceita_treineiro
     ? `<span class="badge-treineiro">🎓 Aceita treineiros</span>`
     : '';
@@ -314,6 +348,7 @@ function renderVestibularCard(v) {
       </div>
 
       ${statusHtml}
+      ${statusProvaHtml}
 
       <div class="vestibular-datas">
         ${v.inscricao_inicio ? `<div class="data-item"><strong>Inscrições</strong><span>${formatarData(v.inscricao_inicio)} a ${formatarData(v.inscricao_fim)}</span></div>` : ''}
