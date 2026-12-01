@@ -85,3 +85,26 @@ export function detectarFontePrograma(texto: string): FontePrograma | undefined 
     fonte.nomes.some((nome) => frase.includes(" " + normalizarFrase(nome) + " "))
   );
 }
+
+type AlvoDetectado = { nome?: string; ambiguo: boolean };
+
+// Alvos comuns do seletor. Capturar o vestibular citado na mensagem evita que o valor padrão do seletor (ENEM) sobreponha o pedido do aluno.
+export function detectarVestibularAlvo(texto: string): AlvoDetectado | undefined {
+  const frase = " " + texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().replace(/\s+/g, " ") + " ";
+  const alvos = [
+    { nome: "ENEM", aliases: ["enem", "exame nacional do ensino medio"] },
+    { nome: "FUVEST", aliases: ["fuvest", "usp", "universidade de sao paulo"] },
+    { nome: "UNICAMP", aliases: ["unicamp", "universidade estadual de campinas"] },
+    { nome: "UNESP", aliases: ["unesp"] },
+    { nome: "PUC-Campinas", aliases: ["puc campinas", "pontificia universidade catolica de campinas"] },
+    { nome: "PUC-SP", aliases: ["puc sp"] },
+    { nome: "FAMERP", aliases: ["famerp"] },
+    { nome: "UNIFESP", aliases: ["unifesp"] },
+    { nome: "Mackenzie", aliases: ["mackenzie"] },
+    { nome: "ITA", aliases: ["ita", "instituto tecnologico de aeronautica"] },
+  ];
+  const encontrado = alvos.find((alvo) => alvo.aliases.some((alias) => frase.includes(" " + alias + " ")));
+  if (encontrado) return { nome: encontrado.nome, ambiguo: false };
+  if (frase.includes(" puc ")) return { ambiguo: true };
+  return undefined;
+}

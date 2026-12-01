@@ -1653,20 +1653,11 @@ async function enviarMensagem(mensagem) {
       renderMensagem('tutor', data.resposta);
       historico.push({ role: 'assistente', texto: data.resposta });
 
-      // Registra consumo da cota diária no banco APENAS após resposta bem-sucedida da IA
-      supabase.rpc('verificar_e_registrar_uso', { p_tipo: 'chat' }).then(({ data: usoRes }) => {
-        if (usoRes) {
-          const limiteOficial = getPlanLimit('chat_dia', planoInfo.nome) || 5;
-          definirBadge(usoRes.usado ?? 0, limiteOficial);
-        }
-      }, (errUso) => {
-        console.warn('[Chat IA] Erro ao registrar uso no banco:', errUso);
-      });
-
-      if (solicitouFlashcards) {
+      // A Edge Function já reserva e registra o uso; o front-end apenas atualiza o indicador com data.uso.
+      if (solicitouFlashcards || data.estudo_guiado) {
         integrarChatParaFlashcards(data.resposta);
       }
-      if (solicitouProjeto) {
+      if (solicitouProjeto || data.estudo_guiado) {
         integrarChatParaProjeto(data.resposta, mensagem);
       }
 
