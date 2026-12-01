@@ -73,3 +73,11 @@ export function buscarFontePrograma(vestibular: string): FontePrograma | undefin
     })
   );
 }
+
+// Reconhece apenas instituições citadas como termos completos no pedido; nomes ambíguos não são inferidos.
+export function detectarFontePrograma(texto: string): FontePrograma | undefined {
+  const frase = " " + normalizarFonte(texto).trim() + " ";
+  return FONTES_PROGRAMAS.find((fonte) =>
+    fonte.nomes.some((nome) => frase.includes(" " + normalizarFonte(nome) + " "))
+  );
+}
