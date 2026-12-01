@@ -283,6 +283,7 @@ async function iniciar() {
   configurarModalNovoCard(materiasLista);
   configurarFiltroVestibular();
   renderModos();
+  processarParametrosUrl();
   montarFila();
   mostrarProximoCard();
   carregarSugestoesAutomaticas();
@@ -571,6 +572,36 @@ function renderAssuntos() {
       mostrarProximoCard();
     });
   });
+}
+
+function processarParametrosUrl() {
+  const params = new URLSearchParams(window.location.search);
+  const materiaParam = params.get('materia');
+  const assuntoParam = params.get('assunto');
+  const normalizar = valor => String(valor || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+
+  if (materiaParam) {
+    const materia = materiasLista.find(m => m.id === materiaParam || normalizar(m.nome) === normalizar(materiaParam));
+    if (materia) {
+      materiaAtiva = materia.id;
+      filtroContainer.querySelectorAll('.chip').forEach(chip => {
+        chip.classList.toggle('active', chip.dataset.materia === materiaAtiva);
+      });
+    }
+  }
+
+  renderAssuntos();
+  if (assuntoParam && materiaAtiva !== 'todas') {
+    const termo = normalizar(assuntoParam);
+    const chipAssunto = [...assuntoContainer.querySelectorAll('.chip-sub')]
+      .find(chip => normalizar(chip.dataset.assunto) === termo || normalizar(chip.dataset.assunto).includes(termo));
+    if (chipAssunto) {
+      assuntoAtivo = chipAssunto.dataset.assunto;
+      assuntoContainer.querySelectorAll('.chip-sub').forEach(chip => {
+        chip.classList.toggle('active', chip === chipAssunto);
+      });
+    }
+  }
 }
 
 function estaPendente(card) {
