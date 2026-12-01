@@ -134,6 +134,7 @@ type MaterialAcervoEncontrado = {
   fonte?: string;
   ano?: number | string;
   vinculoVestibular: boolean;
+  vestibular?: string;
 };
 
 type ResultadoAcervoTutor = { contexto: string; encontrados: MaterialAcervoEncontrado[] };
@@ -245,12 +246,14 @@ async function carregarMateriaisAcervo(vestibular: string | undefined, materia: 
         trecho: String(r.conteudo || "").replace(/[#*]/g, "").slice(0, 220),
         materia: nomesMateria(r.materia_id), materia_id: r.materia_id,
         fonte: r.fonte || undefined, vinculoVestibular: resumoIdsVinculados.has(r.id),
+        vestibular: resumoIdsVinculados.has(r.id) ? exam?.nome : undefined,
       })),
       ...questoesRelevantes.slice(0, 4).map((q: any) => ({
         tipo: "questao" as const, id: q.id, titulo: String(q.enunciado || "Questão").slice(0, 240),
         trecho: String(q.comentario || "").slice(0, 220),
         materia: nomesMateria(q.materia_id), materia_id: q.materia_id,
         fonte: q.fonte || undefined, ano: q.ano || undefined, vinculoVestibular: questaoIdsVinculados.has(q.id),
+        vestibular: questaoIdsVinculados.has(q.id) ? exam?.nome : undefined,
       })),
       ...cardsRelevantes.slice(0, 6).map((f: any) => ({
         tipo: "flashcard" as const, id: f.id, titulo: String(f.frente || "Flashcard").slice(0, 180),
@@ -615,7 +618,7 @@ Deno.serve(async (req: Request) => {
       resposta,
       fontes_oficiais: fontesOficiais,
       estudo_guiado: pediuPacoteDeEstudo && Boolean(dados.materia || temaMencionado || vestibularMencionado),
-      materiais_encontrados: (/\b(estud|material|lista|resumo|quest[aã]o|flashcards?|aprender|revisar|dominar)\b/i.test(dados.mensagem) ? acervoTutor.encontrados : []),
+      materiais_encontrados: (pediuPacoteDeEstudo || /\b(estud|material|lista|resumo|quest[aã]o|flashcards?|aprender|revisar|dominar|plano|guia|roteiro|pacote)\b/i.test(dados.mensagem)) ? acervoTutor.encontrados : [],
       uso: { usado, limite, restante: Math.max((limite ?? 0) - (usado ?? 0), 0) },
     });
   } catch (e) {
