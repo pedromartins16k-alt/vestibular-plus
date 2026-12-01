@@ -1,0 +1,28 @@
+name: Monitorar fontes oficiais
+
+on:
+  schedule:
+    - cron: "17 10 9 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: monitorar-fontes-oficiais
+  cancel-in-progress: false
+
+jobs:
+  verificar:
+    name: Verificar programas e editais
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Baixar o repositório
+        uses: actions/checkout@v4
+
+      - name: Conferir fontes oficiais
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 .github/scripts/monitorar_fontes_oficiais.py
