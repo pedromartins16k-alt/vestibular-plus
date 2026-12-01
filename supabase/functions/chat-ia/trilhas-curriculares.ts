@@ -81,6 +81,6 @@ export function carregarTrilhaCurricular(fonteId: string, tema: string): string 
     ...trilha.cobertura.map((item) => "- " + item),
     trilha.nota || "",
     "Fonte oficial: " + trilha.url,
-    "A plataforma ainda não tem resumos, questões ou flashcards publicados no acervo para este recorte. Crie materiais didáticos autorais agora e identifique-os como gerados pela IA; não os apresente como questões oficiais.",
+    "Use os materiais existentes no acervo que acompanham esta trilha. Se faltar algum tipo (resumo, questão ou flashcard), crie material didático autoral e identifique-o como gerado pela IA; não o apresente como questão oficial.",
   ].filter(Boolean).join("\n");
 }
