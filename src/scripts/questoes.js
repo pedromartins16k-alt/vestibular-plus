@@ -464,7 +464,7 @@ function renderizarQuestao() {
   const alternativasHtml = alternativas.map((alt, idx) => {
     const letra = alt.letra || String.fromCharCode(65 + idx);
     return `
-      <div class="alt-item" data-letra="${letra}" tabindex="0" role="button" aria-label="Alternativa ${letra}">
+      <div class="alt-item" data-letra="${letra}" tabindex="0" role="button" aria-pressed="false">
         <span class="alt-letra-circle">${letra}</span>
         <div class="alt-texto-conteudo">${alt.texto || ''}</div>
       </div>
@@ -498,7 +498,7 @@ function renderizarQuestao() {
         ${alternativasHtml}
       </div>
 
-      <div class="feedback-box-laboratorio" id="feedback-box-lab">
+      <div class="feedback-box-laboratorio" id="feedback-box-lab" role="status" aria-live="polite" aria-atomic="true">
         <div class="feedback-topo-titulo" id="feedback-titulo"></div>
         <div id="feedback-detalhe"></div>
         <div class="feedback-comentario-texto" id="feedback-comentario"></div>
@@ -611,7 +611,7 @@ async function confirmarResposta(questao) {
   // Estiliza alternativas
   const itensAlt = container.querySelectorAll('.alt-item');
   itensAlt.forEach(el => {
-    el.style.pointerEvents = 'none';
+    el.style.pointerEvents = 'none';\n    el.setAttribute('aria-disabled', 'true');
     const l = el.dataset.letra?.toUpperCase();
     if (l === letraCorreta) {
       el.classList.add('correta');
