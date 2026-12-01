@@ -1,4 +1,5 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { buscarFontePrograma } from "./fontes-programas.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY")!;
@@ -159,7 +160,11 @@ async function carregarMateriaisAcervo(vestibular?: string, materia?: string, te
     const avisoVestibular = exam
       ? `Vestibular cadastrado: ${exam.nome} — ${exam.instituicao || ""}. Os vínculos identificam materiais relacionados, mas não comprovam que o edital atual foi revisado.`
       : `Vestibular "${vestibular}" não encontrado no cadastro. Os itens abaixo vêm do acervo geral e não confirmam conteúdo de edital.`;
-    return [avisoVestibular, ...links, ...rs, ...qs, ...fs].join("\n").slice(0, 8500);
+    const fonteOficial = buscarFontePrograma(vestibular);
+    const referenciasOficiais = fonteOficial
+      ? ["[Fonte oficial para consulta | " + fonteOficial.instituicao + " | " + fonteOficial.edicao + "] " + fonteOficial.titulo + ". " + fonteOficial.observacao + " URL: " + fonteOficial.url + ". O texto integral desta fonte não está indexado neste chat; não atribua tópicos específicos a ela sem material correspondente no acervo."]
+      : [];
+    return [avisoVestibular, ...links, ...referenciasOficiais, ...rs, ...qs, ...fs].join("\n").slice(0, 8500);
   } catch (e) {
     console.warn("Falha ao consultar materiais do acervo para o tutor.");
     return "";
