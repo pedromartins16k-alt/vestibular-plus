@@ -1,5 +1,5 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { buscarFontePrograma, detectarFontePrograma } from "./fontes-programas.ts";
+import { buscarFontePrograma, detectarFontePrograma, detectarVestibularAlvo } from "./fontes-programas.ts";
 import { carregarTrilhaCurricular, detectarTemaCurricular } from "./trilhas-curriculares.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
@@ -405,7 +405,10 @@ Deno.serve(async (req: Request) => {
     if ("erroResp" in dados) return dados.erroResp;
 
     // Consulta o acervo antes de consumir o limite. O conteúdo é somente leitura e falha de busca é tolerada.
-    const vestibularMencionado = detectarFontePrograma(dados.mensagem)?.nomes[0] || dados.vestibular;
+    const alvoDoTexto = detectarVestibularAlvo(dados.mensagem);
+    const vestibularMencionado = alvoDoTexto?.ambiguo ? undefined : alvoDoTexto?.nome || dados.vestibular;
+    const instrucaoPucAmbigua = alvoDoTexto?.ambiguo ? "O aluno mencionou PUC sem especificar instituição/campus. Não assuma a PUC-Campinas ou outra PUC; peça que identifique a universidade antes de afirmar programa ou regras." : "";
+    const contextoDoChat = [dados.contexto, instrucaoPucAmbigua].filter(Boolean).join("\n") || undefined;
     const temaMencionado = dados.tema || detectarTemaCurricular(dados.mensagem);
     const materiaisAcervo = await carregarMateriaisAcervo(vestibularMencionado, dados.materia, temaMencionado);
 
@@ -437,7 +440,7 @@ Deno.serve(async (req: Request) => {
 
     // 4) CHAMADA À GROQ (uma chamada lógica por mensagem; retries internos preservados)
     const messages: Mensagem[] = [
-      { role: "system", content: montarPromptSistema(dados.materia, dados.tema, dados.contexto, dados.vestibular, dados.contextoAluno, materiaisAcervo) },
+      { role: "system", content: montarPromptSistema(dados.materia, temaMencionado, contextoDoChat, vestibularMencionado, dados.contextoAluno, materiaisAcervo) },
       ...dados.historico,
       { role: "user", content: dados.mensagem },
     ];
