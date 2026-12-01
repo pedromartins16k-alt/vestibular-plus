@@ -1505,7 +1505,7 @@ function integrarChatParaProjeto(conteudoTutor, mensagemUsuario = '', botaoEleme
 
   try {
     const storageKey = userId ? `vestibular_projetos_${userId}` : 'vestibular_projetos_guest';
-    const projetosAtuais = JSON.parse(localStorage.getItem(storageKey) || localStorage.getItem('vestibular_projetos_guest') || '[]');
+    const projetosAtuais = JSON.parse(localStorage.getItem(storageKey) || '[]');
 
     // Trava Anti-Duplicação 2: Verifica se já existe um projeto idêntico salvo recentemente
     const indexExistente = projetosAtuais.findIndex(p => {
@@ -1532,10 +1532,6 @@ function integrarChatParaProjeto(conteudoTutor, mensagemUsuario = '', botaoEleme
     const projetosDeduplicados = deduplicarProjetosLocais(projetosAtuais);
 
     localStorage.setItem(storageKey, JSON.stringify(projetosDeduplicados));
-    if (userId) {
-      localStorage.setItem('vestibular_projetos_guest', JSON.stringify(projetosDeduplicados));
-    }
-
     ultimoProjetoCriado = { chave: chaveProjeto, timestamp: agora, id: idProjeto };
 
     if (botaoElemento) {

@@ -41,6 +41,7 @@ async function iniciarDashboard() {
   if (!session) return;
   const userId = session.user.id;
   currentUserId = userId;
+  renderizarProjetosAluno(userId);
 
   document.getElementById('logout-btn')?.addEventListener('click', sair);
 
@@ -919,6 +920,136 @@ async function carregarRanking(userId) {
   }
 }
 
+function renderizarProjetosAluno(userId) {
+  const container = document.getElementById('dash-projetos-lista');
+  if (!container) return;
+  const chave = `vestibular_projetos_${userId}`;
+  let projetos = [];
+  try {
+    const raw = JSON.parse(localStorage.getItem(chave) || '[]');
+    projetos = Array.isArray(raw) ? raw.filter(p => p && typeof p === 'object') : [];
+  } catch (_) {}
+
+  container.replaceChildren();
+  if (!projetos.length) {
+    const vazio = document.createElement('div');
+    vazio.style.cssText = 'padding:18px;text-align:center;color:var(--text-secondary);font-size:.86rem;';
+    vazio.textContent = 'Seus planos de estudo criados com o tutor aparecerão aqui.';
+    const link = document.createElement('a');
+    link.href = './chat.html';
+    link.className = 'btn btn-primary';
+    link.style.cssText = 'display:inline-flex;margin-top:12px;font-size:.84rem;';
+    link.textContent = 'Criar um plano com a IA';
+    vazio.appendChild(document.createElement('br'));
+    vazio.appendChild(link);
+    container.appendChild(vazio);
+    return;
+  }
+
+  const solicitado = new URLSearchParams(window.location.search).get('projeto');
+  projetos.forEach(projeto => {
+    const tarefas = Array.isArray(projeto.tarefas)
+      ? projeto.tarefas
+      : (Array.isArray(projeto.etapas) ? projeto.etapas : []);
+    const concluidas = tarefas.filter(t => t && typeof t === 'object' && t.concluida === true).length;
+    const percentual = tarefas.length ? Math.round((concluidas / tarefas.length) * 100) : Math.max(0, Math.min(100, Number(projeto.progresso) || 0));
+
+    const card = document.createElement('article');
+    card.className = 'card';
+    card.dataset.projetoId = String(projeto.id || '');
+    card.style.cssText = 'padding:16px 18px;margin-bottom:12px;';
+    const topo = document.createElement('div');
+    topo.style.cssText = 'display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;';
+    const tituloWrap = document.createElement('div');
+    const titulo = document.createElement('h3');
+    titulo.style.cssText = 'font-size:1rem;font-weight:800;margin:0 0 4px;';
+    titulo.textContent = String(projeto.titulo || projeto.objetivo || 'Plano de estudos');
+    const detalhe = document.createElement('div');
+    detalhe.style.cssText = 'font-size:.8rem;color:var(--text-secondary);';
+    detalhe.textContent = [projeto.materia, projeto.vestibular, projeto.prazo ? `Prazo: ${projeto.prazo}` : ''].filter(Boolean).join(' · ');
+    tituloWrap.append(titulo, detalhe);
+    const indicador = document.createElement('strong');
+    indicador.style.cssText = 'font-size:.82rem;color:var(--color-primary-400);white-space:nowrap;';
+    indicador.textContent = tarefas.length ? `${percentual}% · ${concluidas}/${tarefas.length} etapas` : 'Sem etapas';
+    topo.append(tituloWrap, indicador);
+    card.appendChild(topo);
+
+    const trilho = document.createElement('div');
+    trilho.setAttribute('role', 'progressbar');
+    trilho.setAttribute('aria-label', `Progresso de ${titulo.textContent}`);
+    trilho.setAttribute('aria-valuemin', '0');
+    trilho.setAttribute('aria-valuemax', '100');
+    trilho.setAttribute('aria-valuenow', String(percentual));
+    trilho.style.cssText = 'height:7px;background:var(--border-color);border-radius:999px;overflow:hidden;margin:12px 0;';
+    const barra = document.createElement('div');
+    barra.style.cssText = `height:100%;width:${percentual}%;background:var(--gradient-primary);transition:width .2s;`;
+    trilho.appendChild(barra);
+    card.appendChild(trilho);
+
+    if (tarefas.length) {
+      const lista = document.createElement('div');
+      lista.style.cssText = 'display:grid;gap:8px;';
+      tarefas.forEach((tarefa, indice) => {
+        const linha = document.createElement('label');
+        linha.style.cssText = 'display:flex;align-items:flex-start;gap:9px;font-size:.84rem;line-height:1.45;cursor:pointer;';
+        const checkbox = document.createElement('input');
+        checkbox.type = 'checkbox';
+        checkbox.checked = tarefa && typeof tarefa === 'object' && tarefa.concluida === true;
+        checkbox.setAttribute('aria-label', `${checkbox.checked ? 'Desmarcar' : 'Concluir'} etapa: ${typeof tarefa === 'string' ? tarefa : String(tarefa?.titulo || tarefa?.texto || tarefa?.label || `Etapa ${indice + 1}`)}`);
+        checkbox.style.cssText = 'margin-top:3px;min-width:18px;min-height:18px;accent-color:var(--color-primary-500);';
+        const texto = document.createElement('span');
+        texto.textContent = typeof tarefa === 'string' ? tarefa : String(tarefa?.titulo || tarefa?.texto || tarefa?.label || `Etapa ${indice + 1}`);
+        if (checkbox.checked) texto.style.textDecoration = 'line-through';
+        checkbox.addEventListener('change', () => {
+          try {
+            const atual = JSON.parse(localStorage.getItem(chave) || '[]');
+            const alvo = Array.isArray(atual) ? atual.find(p => String(p?.id || '') === String(projeto.id || '')) : null;
+            if (!alvo) return;
+            const etapasAtuais = Array.isArray(alvo.tarefas) ? [...alvo.tarefas] : [...(Array.isArray(alvo.etapas) ? alvo.etapas : [])];
+            const item = etapasAtuais[indice];
+            etapasAtuais[indice] = item && typeof item === 'object'
+              ? { ...item, concluida: checkbox.checked }
+              : { titulo: String(item || texto.textContent), concluida: checkbox.checked };
+            alvo.tarefas = etapasAtuais;
+            alvo.etapas = etapasAtuais;
+            const totalOk = etapasAtuais.filter(x => x && typeof x === 'object' && x.concluida === true).length;
+            alvo.progresso = Math.round((totalOk / etapasAtuais.length) * 100);
+            alvo.status = totalOk === etapasAtuais.length ? 'concluido' : 'em_andamento';
+            localStorage.setItem(chave, JSON.stringify(atual));
+            renderizarProjetosAluno(userId);
+            const novoCard = [...container.querySelectorAll('[data-projeto-id]')].find(el => el.dataset.projetoId === String(projeto.id || ''));
+            novoCard?.querySelectorAll('input[type="checkbox"]')[indice]?.focus();
+          } catch (_) {
+            checkbox.checked = !checkbox.checked;
+          }
+        });
+        linha.append(checkbox, texto);
+        lista.appendChild(linha);
+      });
+      card.appendChild(lista);
+    }
+
+    const linkChat = document.createElement('a');
+    const params = new URLSearchParams();
+    if (projeto.materia) params.set('materia', projeto.materia);
+    const queryChat = params.toString();
+    linkChat.href = './chat.html' + (queryChat ? '?' + queryChat : '');
+    linkChat.className = 'see-all';
+    linkChat.style.cssText = 'display:inline-flex;margin-top:12px;font-size:.82rem;';
+    linkChat.textContent = 'Continuar estudando com a IA →';
+    card.appendChild(linkChat);
+    container.appendChild(card);
+
+    if (solicitado && String(projeto.id) === solicitado) {
+      card.tabIndex = -1;
+      card.style.outline = '2px solid var(--color-primary-400, #a78bfa)';
+      card.style.outlineOffset = '3px';
+      card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      card.focus({ preventScroll: true });
+    }
+  });
+}
+
 function iniciarSincronizacaoRealtime(userId) {
   const verificarFoco = () => {
     if (document.visibilityState === 'visible' && Date.now() - ultimoFetchCotas > 30000) {
@@ -1138,6 +1269,13 @@ const DASH_BLOCOS_CONFIG = [
     label: '🎓 Cursos em Andamento',
     desc: 'Cards dos preparatórios que você está estudando.',
     seletor: '#sec-cursos-andamento',
+    padrao: true,
+  },
+  {
+    id: 'projetos-ia',
+    label: '🎯 Planos de Estudo da IA',
+    desc: 'Planos criados no chat e suas etapas concluídas.',
+    seletor: '#sec-projetos-ia',
     padrao: true,
   },
   {
