@@ -1663,7 +1663,7 @@ async function enviarMensagem(mensagem) {
         console.warn('[Chat IA] Erro ao registrar uso no banco:', errUso);
       });
 
-      if (solicitouFlashcards) {
+      if (solicitouFlashcards || data.estudo_guiado) {
         integrarChatParaFlashcards(data.resposta);
       }
       if (solicitouProjeto) {
