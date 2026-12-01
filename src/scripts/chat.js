@@ -944,14 +944,27 @@ function integrarChatParaFlashcards(conteudoTutor) {
     }
   }
 
-  // Último fallback: gera pares contextuais genéricos
+  // Não transforma uma resposta sem estrutura de cartões em flashcards genéricos.
   if (pares.length === 0) {
-    const trecho = conteudoTutor.replace(/[#*`]/g, '').trim().slice(0, 300);
-    pares.push(
-      { frente: `O que define o conceito principal de ${materiaNome} abordado nessa resposta?`, verso: trecho + (trecho.length === 300 ? '…' : '') },
-      { frente: `Como esse tópico de ${materiaNome} costuma ser cobrado no vestibular?`, verso: 'Em questões contextualizadas, interdisciplinares, geralmente com interpretação de dados ou situações-problema.' },
-      { frente: `Cite um exemplo prático relacionado ao tema de ${materiaNome} apresentado.`, verso: 'Busque exemplos do cotidiano ou de provas anteriores do ENEM para fixar o conceito.' }
-    );
+    const aviso = document.createElement('div');
+    aviso.className = 'chat-flashcards-box';
+    aviso.setAttribute('role', 'status');
+    aviso.setAttribute('aria-live', 'polite');
+    const textoAviso = document.createElement('p');
+    textoAviso.textContent = 'Não consegui identificar cartões completos nessa resposta. Posso reorganizar a explicação em perguntas e respostas para você revisar.';
+    const btnGerar = document.createElement('button');
+    btnGerar.type = 'button';
+    btnGerar.className = 'btn btn-ghost';
+    btnGerar.textContent = 'Gerar flashcards estruturados';
+    btnGerar.addEventListener('click', () => {
+      if (enviando) return;
+      inputEl.value = 'Transforme sua última explicação em exatamente 3 flashcards conceituais, usando somente os conceitos apresentados. Responda apenas com uma tabela Markdown de duas colunas: Frente e Verso. Não inclua introdução nem conteúdo extra.';
+      formEl.requestSubmit();
+    });
+    aviso.append(textoAviso, btnGerar);
+    mensagensEl.appendChild(aviso);
+    rolarParaFinal();
+    return;
   }
 
   // Garante máx 20 cards e formato completo
