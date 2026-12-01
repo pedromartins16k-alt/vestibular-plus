@@ -464,7 +464,7 @@ function renderizarQuestao() {
   const alternativasHtml = alternativas.map((alt, idx) => {
     const letra = alt.letra || String.fromCharCode(65 + idx);
     return `
-      <div class="alt-item" data-letra="${letra}" tabindex="0" role="button" aria-label="Alternativa ${letra}">
+      <div class="alt-item" data-letra="${letra}" tabindex="0" role="button" aria-pressed="false">
         <span class="alt-letra-circle">${letra}</span>
         <div class="alt-texto-conteudo">${alt.texto || ''}</div>
       </div>
@@ -498,7 +498,7 @@ function renderizarQuestao() {
         ${alternativasHtml}
       </div>
 
-      <div class="feedback-box-laboratorio" id="feedback-box-lab">
+      <div class="feedback-box-laboratorio" id="feedback-box-lab" role="status" aria-live="polite" aria-atomic="true">
         <div class="feedback-topo-titulo" id="feedback-titulo"></div>
         <div id="feedback-detalhe"></div>
         <div class="feedback-comentario-texto" id="feedback-comentario"></div>
@@ -527,8 +527,9 @@ function renderizarQuestao() {
   itensAlt.forEach(el => {
     el.addEventListener('click', () => {
       if (sessao.respondida) return;
-      itensAlt.forEach(a => a.classList.remove('selecionada'));
+      itensAlt.forEach(a => { a.classList.remove('selecionada'); a.setAttribute('aria-pressed', 'false'); });
       el.classList.add('selecionada');
+      el.setAttribute('aria-pressed', 'true');
       sessao.alternativaSelecionada = el.dataset.letra;
 
       const btnConfirmar = document.getElementById('btn-confirmar-resposta');
@@ -612,6 +613,7 @@ async function confirmarResposta(questao) {
   const itensAlt = container.querySelectorAll('.alt-item');
   itensAlt.forEach(el => {
     el.style.pointerEvents = 'none';
+    el.setAttribute('aria-disabled', 'true');
     const l = el.dataset.letra?.toUpperCase();
     if (l === letraCorreta) {
       el.classList.add('correta');
