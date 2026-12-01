@@ -191,7 +191,7 @@ async function carregarContextoAluno(uid) {
     const dificuldades = idsDificuldade.map(id => nomePorId.get(id)).filter(Boolean);
 
     const nomeVestibular = objetivo?.vestibular_nome || objetivo?.vestibular || objetivo?.vestibular_id || '';
-    const normalizarVestibular = valor => String(valor || '').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    const normalizarVestibular = valor => String(valor || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
     const vestibularNormalizado = normalizarVestibular(nomeVestibular);
     const encontrado = vestibularNormalizado ? VESTIBULARES_DISPONIVEIS.find(v => {
       const id = normalizarVestibular(v.id);
