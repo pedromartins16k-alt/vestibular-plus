@@ -124,7 +124,7 @@ function extrairTermosAcervo(texto: string, materia?: string, vestibular?: strin
     "quais", "que", "e", "ou", "sem", "mais", "menos", "cada", "todo", "toda",
   ]);
   const contexto = new Set([...tokens(materia || ""), ...tokens(vestibular || "")]);
-  return [...new Set(tokens(texto).filter((t) => t.length >= 4 && !/^\\d+$/.test(t) && !ignorar.has(t) && !contexto.has(t)))].slice(0, 10);
+  return [...new Set(tokens(texto).filter((t) => t.length >= 4 && !/^\d+$/.test(t) && !ignorar.has(t) && !contexto.has(t)))].slice(0, 10);
 }
 
 type PermissoesAcervoTutor = { bancoCompleto: boolean; acessoFlashcards: boolean };
