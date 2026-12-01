@@ -36,7 +36,15 @@ let sessionUserId = null;
 let objetivoAluno = null;
 let compromissosManuais = [];
 let materiasCatalogo = [];
-let dataFocoSelecionada = new Date().toISOString().slice(0, 10);
+
+function paraDataIsoLocal(data = new Date()) {
+  const ano = data.getFullYear();
+  const mes = String(data.getMonth() + 1).padStart(2, '0');
+  const dia = String(data.getDate()).padStart(2, '0');
+  return `${ano}-${mes}-${dia}`;
+}
+
+let dataFocoSelecionada = paraDataIsoLocal();
 
 const STORAGE_CONCLUIDAS_PREFIX = 'vestibular_crono_concluidas_';
 
@@ -146,7 +154,7 @@ async function carregarDadosAluno(userId) {
   if (userId) {
     const [resDiag, resSess, resSim, resRev, resPerfil] = await Promise.allSettled([
       supabase.from('diagnostico_resultados').select('*').eq('user_id', userId).order('realizado_em', { ascending: false }).limit(1).maybeSingle(),
-      supabase.from('sessoes_estudo').select('materia_id, tipo, duracao_minutos, acertou, criado_em').eq('user_id', userId).limit(500),
+      supabase.from('sessoes_estudo').select('materia_id, tipo, duracao_minutos, acertou, criado_em').eq('user_id', userId).gte('criado_em', new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString()).order('criado_em', { ascending: false }).limit(200),
       supabase.from('simulado_respostas').select('nota, finalizado_em').eq('user_id', userId).limit(50),
       lerRevisoesPendentes(userId),
       supabase.from('profiles').select('meta_diaria_minutos, planos(nome)').eq('id', userId).maybeSingle()
@@ -184,7 +192,7 @@ async function carregarDadosAluno(userId) {
 // ================================================================
 function gerarPlanoAdaptativo(dados, dataIso) {
   const tarefas = [];
-  const hojeIso = new Date().toISOString().slice(0, 10);
+  const hojeIso = paraDataIsoLocal();
   const ehHoje = dataIso === hojeIso;
   const concluidasLocais = obterTarefasConcluidasLocais(sessionUserId, dataIso);
 
@@ -370,7 +378,39 @@ function gerarPlanoAdaptativo(dados, dataIso) {
     });
   }
 
-  // 6. COMPROMISSOS MANUAIS DO SUPABASE PARA ESTA DATA
+  // 6. RECUPERAÇÃO DE COMPROMISSOS MANUAIS NÃO CONCLUÍDOS
+  // Traz até dois itens da última semana para o plano de hoje sem alterar a data original no banco.
+  if (ehHoje) {
+    const limiteAtraso = new Date(dataIso + 'T12:00:00');
+    limiteAtraso.setDate(limiteAtraso.getDate() - 7);
+    const limiteIso = paraDataIsoLocal(limiteAtraso);
+    const atrasados = compromissosManuais
+      .filter(c => c.data >= limiteIso && c.data < dataIso && !c.concluido)
+      .sort((a, b) => a.data.localeCompare(b.data))
+      .slice(0, 2);
+
+    atrasados.forEach(c => {
+      const dataOriginal = new Date(c.data + 'T00:00:00').toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+      const hora = c.hora_inicio ? c.hora_inicio.slice(0, 5) : 'Horário flexível';
+      tarefas.push({
+        id: `manual-${c.id}`,
+        idRealBanco: c.id,
+        tipo: 'recuperacao',
+        etiqueta: 'Retomar compromisso',
+        classeEtiqueta: 'urgente',
+        icone: '🔁',
+        titulo: c.titulo,
+        motivo: `Este compromisso de ${dataOriginal} continua pendente. Ele reaparece hoje; a data original permanece no seu cronograma.`,
+        duracao: `⏰ ${hora}`,
+        ctaTexto: 'Concluir / Detalhes',
+        ctaUrl: '#',
+        isManual: true,
+        concluida: false
+      });
+    });
+  }
+
+  // 7. COMPROMISSOS MANUAIS DO SUPABASE PARA ESTA DATA
   const manuaisDoDia = compromissosManuais.filter(c => c.data === dataIso);
   manuaisDoDia.forEach(c => {
     const hora = c.hora_inicio ? `${c.hora_inicio.slice(0, 5)}` : 'Horário livre';
@@ -519,8 +559,8 @@ function renderizarSemana(dados) {
   for (let i = 0; i < 7; i++) {
     const d = new Date(primeiroDiaSemana);
     d.setDate(primeiroDiaSemana.getDate() + i);
-    const dIso = d.toISOString().slice(0, 10);
-    const ehHoje = dIso === hoje.toISOString().slice(0, 10);
+    const dIso = paraDataIsoLocal(d);
+    const ehHoje = dIso === paraDataIsoLocal(hoje);
     const isSelecionado = dIso === dataFocoSelecionada;
 
     // Verifica se há compromissos manuais ou revisões no dia
@@ -558,7 +598,7 @@ function renderizarPlanoDoDia(dados, dataIso) {
   const elCarga = document.getElementById('plano-tempo-total-estimado');
   if (!container) return;
 
-  const hojeIso = new Date().toISOString().slice(0, 10);
+  const hojeIso = paraDataIsoLocal();
   const ehHoje = dataIso === hojeIso;
   const dataObj = new Date(dataIso + 'T00:00:00');
   const dataFmt = dataObj.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long' });
