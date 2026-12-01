@@ -1620,7 +1620,7 @@ function renderizarFontesOficiais(linha, fontes) {
   const bubble = linha.querySelector('.msg-bubble');
   if (!bubble) return;
   const caixa = document.createElement('aside');
-  caixa.setAttribute('aria-label', 'Fontes oficiais consultadas');
+  caixa.setAttribute('aria-label', 'Referências oficiais do vestibular');
   caixa.style.cssText = 'margin-top:14px;padding:11px 13px;border:1px solid var(--border-color);border-radius:12px;background:var(--bg-elevated);font-size:.82rem;line-height:1.45;';
   const titulo = document.createElement('strong');
   titulo.textContent = '📚 Fonte oficial para conferir';
