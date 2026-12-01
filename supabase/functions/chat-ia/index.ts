@@ -195,12 +195,8 @@ async function carregarMateriaisAcervo(vestibular: string | undefined, materia: 
     // Cada tipo é complementado de forma independente: um resumo mapeado não deve esconder questões gerais.
     const filtroMateria = materiaCatalogo ? "&materia_id=eq." + encodeURIComponent(materiaCatalogo.id) : "";
     const [resumosGerais, questoesGerais] = await Promise.all([
-      !resumosMapeados.length
-        ? get("resumos?select=id,materia_id,titulo,conteudo,fonte&order=criado_em.desc&limit=" + (materiaCatalogo ? 120 : 100) + filtroMateria + filtroAcesso)
-        : [],
-      !questoesMapeadas.length
-        ? get("questoes?select=id,materia_id,enunciado,resposta_correta,comentario,fonte,ano&order=id.asc&limit=" + (materiaCatalogo ? 220 : 180) + filtroMateria + filtroAcesso)
-        : [],
+      get("resumos?select=id,materia_id,titulo,conteudo,fonte&order=criado_em.desc&limit=" + (materiaCatalogo ? 120 : 100) + filtroMateria + filtroAcesso),
+      get("questoes?select=id,materia_id,enunciado,resposta_correta,comentario,fonte,ano&order=id.asc&limit=" + (materiaCatalogo ? 220 : 180) + filtroMateria + filtroAcesso),
     ]);
     const resumos = [...resumosMapeados, ...resumosGerais.filter((x: any) => !resumosMapeados.some((m: any) => m.id === x.id))];
     const questoes = [...questoesMapeadas, ...questoesGerais.filter((x: any) => !questoesMapeadas.some((m: any) => m.id === x.id))];
