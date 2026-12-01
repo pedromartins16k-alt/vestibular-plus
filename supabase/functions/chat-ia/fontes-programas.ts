@@ -60,7 +60,7 @@ export const FONTES_PROGRAMAS: FontePrograma[] = [
 ];
 
 function normalizarFonte(valor: string): string {
-  return valor.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "");
+  return valor.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "");
 }
 
 export function buscarFontePrograma(vestibular: string): FontePrograma | undefined {
