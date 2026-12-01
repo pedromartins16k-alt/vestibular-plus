@@ -573,6 +573,16 @@ function formatarEnunciado(texto) {
     .replace(/\n/g, '<br>');
 }
 
+function obterAlternativasDaQuestao(questao) {
+  try {
+    return typeof questao.alternativas === 'string'
+      ? JSON.parse(questao.alternativas)
+      : (questao.alternativas || []);
+  } catch (_) {
+    return [];
+  }
+}
+
 function traduzirDificuldade(d) {
   const map = { facil: 'Fácil ●', medio: 'Médio ●●', dificil: 'Difícil ●●●', genio: 'Gênio ●●●●' };
   return map[d?.toLowerCase()] || 'Médio ●●';
@@ -635,6 +645,33 @@ async function confirmarResposta(questao) {
     } else {
       feedbackComentario.style.display = 'none';
     }
+
+    const btnTutor = document.createElement('button');
+    btnTutor.type = 'button';
+    btnTutor.className = 'btn btn-ghost';
+    btnTutor.style.cssText = 'margin-top:12px;font-size:0.86rem;';
+    btnTutor.textContent = acertou ? 'Aprofundar com o tutor de IA' : 'Pedir explicação ao tutor de IA';
+    btnTutor.setAttribute('aria-label', 'Pedir ao tutor de IA uma explicação desta questão');
+    btnTutor.addEventListener('click', () => {
+      const alternativasTexto = obterAlternativasDaQuestao(questao)
+        .map((alt, idx) => `${alt.letra || String.fromCharCode(65 + idx)}) ${alt.texto || ''}`)
+        .join('\n');
+      const textoTutor = [
+        acertou ? 'Quero aprofundar esta questão e entender o raciocínio da resposta correta.' : 'Errei esta questão. Explique meu erro passo a passo e me ajude a entender o conceito.',
+        `Matéria: ${questao.materias?.nome || 'Geral'}`,
+        `Enunciado: ${questao.enunciado || ''}`,
+        `Alternativas:\n${alternativasTexto}`,
+        `Minha resposta: ${letraEscolhida}`,
+        `Resposta correta: ${letraCorreta}`,
+        questao.comentario ? `Comentário cadastrado: ${questao.comentario}` : '',
+      ].filter(Boolean).join('\n\n');
+      try {
+        sessionStorage.setItem('vp_questao_para_tutor', textoTutor.slice(0, 3500));
+      } catch (_) {}
+      const materiaParam = questao.materia_id ? `&materiaId=${encodeURIComponent(questao.materia_id)}` : '';
+      window.location.href = `./chat.html?origem=questao${materiaParam}`;
+    });
+    feedbackBox.appendChild(btnTutor);
   }
 
   // Alterna botões
