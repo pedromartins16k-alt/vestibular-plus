@@ -1616,6 +1616,80 @@ function atualizarControlesTutor() {
   });
 }
 
+function urlParaMaterialEncontrado(material) {
+  const params = new URLSearchParams();
+  if (material.materia_id) params.set('materia', material.materia_id);
+  if (material.tipo === 'resumo') {
+    params.set('resumo', material.id);
+    return './resumos.html?' + params.toString();
+  }
+  if (material.tipo === 'questao') {
+    if (material.titulo) params.set('busca', material.titulo);
+    return './questoes.html?' + params.toString();
+  }
+  if (material.tipo === 'flashcard') {
+    if (material.assunto) params.set('assunto', material.assunto);
+    return './flashcards.html?' + params.toString();
+  }
+  return '';
+}
+
+function renderizarMateriaisEncontrados(linha, materiais) {
+  if (!linha || !Array.isArray(materiais)) return;
+  const itens = materiais.filter(m => m && ['resumo', 'questao', 'flashcard'].includes(m.tipo) && m.id && m.titulo);
+  if (!itens.length) return;
+
+  const bubble = linha.querySelector('.msg-bubble');
+  if (!bubble) return;
+  const caixa = document.createElement('aside');
+  caixa.setAttribute('aria-label', 'Materiais encontrados no acervo do Vestibular+');
+  caixa.style.cssText = 'margin-top:14px;padding:12px;border:1px solid var(--border-color);border-radius:12px;background:var(--bg-elevated);';
+  const titulo = document.createElement('strong');
+  titulo.textContent = '📚 Materiais encontrados no acervo';
+  titulo.style.cssText = 'display:block;margin-bottom:9px;';
+  caixa.appendChild(titulo);
+
+  itens.forEach(material => {
+    const card = document.createElement('div');
+    card.style.cssText = 'padding:10px 0;border-top:1px solid var(--border-color);';
+    const tipo = material.tipo === 'resumo' ? 'Resumo' : material.tipo === 'questao' ? 'Questão' : 'Flashcard';
+    const nome = document.createElement('strong');
+    nome.textContent = tipo + ' · ' + String(material.materia || 'Geral') + (material.assunto ? ' · ' + String(material.assunto) : '');
+    nome.style.cssText = 'display:block;font-size:.76rem;color:var(--text-secondary);';
+    card.appendChild(nome);
+
+    const subtitulo = document.createElement('div');
+    subtitulo.textContent = String(material.titulo);
+    subtitulo.style.cssText = 'margin-top:4px;font-weight:700;font-size:.88rem;';
+    card.appendChild(subtitulo);
+
+    if (material.trecho) {
+      const trecho = document.createElement('p');
+      trecho.textContent = String(material.trecho);
+      trecho.style.cssText = 'margin:4px 0;color:var(--text-secondary);font-size:.8rem;line-height:1.4;';
+      card.appendChild(trecho);
+    }
+
+    const origem = document.createElement('div');
+    const etiquetas = [
+      material.vinculoVestibular ? 'Vínculo cadastrado: ' + String(material.vestibular || 'vestibular') + ' · associação não confirma o edital' : 'Acervo geral · edital não confirmado',
+      material.fonte ? 'Fonte cadastrada: ' + String(material.fonte) : '',
+      material.ano ? 'Ano: ' + String(material.ano) : '',
+    ].filter(Boolean);
+    origem.textContent = etiquetas.join(' · ');
+    origem.style.cssText = 'margin-top:4px;color:var(--text-secondary);font-size:.72rem;';
+    card.appendChild(origem);
+
+    const link = document.createElement('a');
+    link.href = urlParaMaterialEncontrado(material);
+    link.textContent = material.tipo === 'resumo' ? 'Abrir resumo →' : material.tipo === 'questao' ? 'Abrir questão na lista →' : 'Abrir flashcards da matéria →';
+    link.style.cssText = 'display:inline-block;margin-top:7px;color:var(--color-primary-500, #7c3aed);font-weight:700;font-size:.8rem;';
+    card.appendChild(link);
+    caixa.appendChild(card);
+  });
+  bubble.appendChild(caixa);
+}
+
 function renderizarFontesOficiais(linha, fontes) {
   if (!linha || !Array.isArray(fontes) || !fontes.length) return;
   const bubble = linha.querySelector('.msg-bubble');
@@ -1782,7 +1856,13 @@ async function enviarMensagem(mensagem, modoTutor = 'normal') {
     if (data?.resposta) {
       const linhaTutor = renderMensagem('tutor', data.resposta);
       renderizarFontesOficiais(linhaTutor, data.fontes_oficiais);
-      historico.push({ role: 'assistente', texto: data.resposta, fontes_oficiais: data.fontes_oficiais || [] });
+      renderizarMateriaisEncontrados(linhaTutor, data.materiais_encontrados);
+      historico.push({
+        role: 'assistente',
+        texto: data.resposta,
+        fontes_oficiais: data.fontes_oficiais || [],
+        materiais_encontrados: data.materiais_encontrados || [],
+      });
 
       // A Edge Function já reserva e registra o uso; o front-end apenas atualiza o indicador com data.uso.
       if (solicitouFlashcards || data.estudo_guiado) {
@@ -1948,6 +2028,7 @@ function carregarSessaoHistorico(sessao) {
     } else {
       const linhaTutor = renderMensagem('tutor', msg.texto);
       renderizarFontesOficiais(linhaTutor, msg.fontes_oficiais);
+      renderizarMateriaisEncontrados(linhaTutor, msg.materiais_encontrados);
       historico.push(msg);
     }
   });
