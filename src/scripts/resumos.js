@@ -132,6 +132,13 @@ async function iniciar() {
 
   renderFiltros(materias);
   renderResumos();
+
+  // Abre diretamente o resumo selecionado pelo Tutor IA.
+  const resumoSolicitado = new URLSearchParams(window.location.search).get('resumo');
+  if (resumoSolicitado) {
+    const resumo = resumosCache.find(item => String(item.id) === resumoSolicitado);
+    if (resumo) handleAbrirResumo(resumo);
+  }
 }
 
 function renderFiltros(materias) {
