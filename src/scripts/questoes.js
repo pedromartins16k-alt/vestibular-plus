@@ -527,8 +527,9 @@ function renderizarQuestao() {
   itensAlt.forEach(el => {
     el.addEventListener('click', () => {
       if (sessao.respondida) return;
-      itensAlt.forEach(a => a.classList.remove('selecionada'));
+      itensAlt.forEach(a => { a.classList.remove('selecionada'); a.setAttribute('aria-pressed', 'false'); });
       el.classList.add('selecionada');
+      el.setAttribute('aria-pressed', 'true');
       sessao.alternativaSelecionada = el.dataset.letra;
 
       const btnConfirmar = document.getElementById('btn-confirmar-resposta');
@@ -611,7 +612,8 @@ async function confirmarResposta(questao) {
   // Estiliza alternativas
   const itensAlt = container.querySelectorAll('.alt-item');
   itensAlt.forEach(el => {
-    el.style.pointerEvents = 'none';\n    el.setAttribute('aria-disabled', 'true');
+    el.style.pointerEvents = 'none';
+    el.setAttribute('aria-disabled', 'true');
     const l = el.dataset.letra?.toUpperCase();
     if (l === letraCorreta) {
       el.classList.add('correta');
