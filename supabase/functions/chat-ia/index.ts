@@ -100,88 +100,189 @@ function normalizar(v: string) {
   return v.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "");
 }
 
+type PermissoesAcervoTutor = { bancoCompleto: boolean; acessoFlashcards: boolean };
+
+async function carregarPermissoesAcervoTutor(userId: string): Promise<PermissoesAcervoTutor> {
+  try {
+    const url = SUPABASE_URL + "/rest/v1/profiles?select=planos(percentual_banco_liberado,acesso_flashcards)&id=eq." + encodeURIComponent(userId) + "&limit=1";
+    const r = await fetch(url, {
+      headers: { apikey: SUPABASE_SERVICE_ROLE_KEY, Authorization: "Bearer " + SUPABASE_SERVICE_ROLE_KEY },
+      signal: AbortSignal.timeout(1800),
+    });
+    if (!r.ok) return { bancoCompleto: false, acessoFlashcards: false };
+    const perfis = await r.json();
+    const planoRaw = perfis?.[0]?.planos;
+    const plano = Array.isArray(planoRaw) ? planoRaw[0] : planoRaw;
+    return {
+      bancoCompleto: Number(plano?.percentual_banco_liberado) >= 100,
+      acessoFlashcards: plano?.acesso_flashcards === true,
+    };
+  } catch (_) {
+    // Em caso de falha ao consultar o plano, retorna apenas materiais públicos/amostras.
+    return { bancoCompleto: false, acessoFlashcards: false };
+  }
+}
+
+type MaterialAcervoEncontrado = {
+  tipo: "resumo" | "questao" | "flashcard";
+  id: string;
+  titulo: string;
+  trecho: string;
+  materia: string;
+  materia_id: string;
+  assunto?: string;
+  fonte?: string;
+  ano?: number | string;
+  vinculoVestibular: boolean;
+};
+
+type ResultadoAcervoTutor = { contexto: string; encontrados: MaterialAcervoEncontrado[] };
+
 // Recupera conteúdo já cadastrado, sem gravar no banco. Falhas no acervo não interrompem o chat.
-async function carregarMateriaisAcervo(vestibular?: string, materia?: string, tema?: string): Promise<string> {
-  if (!vestibular) return "";
-  const fonteOficial = buscarFontePrograma(vestibular);
+async function carregarMateriaisAcervo(vestibular: string | undefined, materia: string | undefined, tema: string | undefined, permissoes: PermissoesAcervoTutor): Promise<ResultadoAcervoTutor> {
+  const vazio: ResultadoAcervoTutor = { contexto: "", encontrados: [] };
+  if (!vestibular && !materia && !tema) return vazio;
+
+  const fonteOficial = vestibular ? buscarFontePrograma(vestibular) : undefined;
   const referenciasOficiais = fonteOficial
     ? ["[Fonte oficial para consulta | " + fonteOficial.instituicao + " | " + fonteOficial.edicao + "] " + fonteOficial.titulo + ". " + fonteOficial.observacao + " URL: " + fonteOficial.url + ". O texto integral desta fonte não está indexado neste chat; não atribua tópicos específicos a ela sem material correspondente no acervo."]
     : [];
   const trilhaCurricular = fonteOficial ? carregarTrilhaCurricular(fonteOficial.id, tema || "") : "";
-  const headers = { apikey: SUPABASE_SERVICE_ROLE_KEY, Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}` };
+  const headers = { apikey: SUPABASE_SERVICE_ROLE_KEY, Authorization: "Bearer " + SUPABASE_SERVICE_ROLE_KEY };
   const prazoBusca = Date.now() + 5000;
   const get = async (path: string) => {
     const restante = prazoBusca - Date.now();
     if (restante <= 0) throw new Error("Tempo de busca do acervo excedido.");
-    const r = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, { headers, signal: AbortSignal.timeout(Math.min(2200, restante)) });
-    if (!r.ok) throw new Error(`Acervo indisponível: ${r.status}`);
+    const r = await fetch(SUPABASE_URL + "/rest/v1/" + path, { headers, signal: AbortSignal.timeout(Math.min(2200, restante)) });
+    if (!r.ok) throw new Error("Acervo indisponível: " + r.status);
     return await r.json();
   };
+  const inList = (values: string[]) => "(" + values.join(",") + ")";
+  // As leituras usam service_role, então a função aplica explicitamente a mesma
+  // fronteira de amostras públicas que o RLS usa para cada plano.
+  const filtroAcesso = permissoes.bancoCompleto ? "" : "&amostra_gratuita=eq.true";
+
   try {
-    const exams = await get("vestibulares?select=id,nome,instituicao,link_edital,link_oficial&limit=100");
-    const alvo = normalizar(vestibular);
-    const exam = exams.find((v: any) => normalizar(String(v.nome || "")).includes(alvo) || normalizar(String(v.instituicao || "")).includes(alvo));
-    const links = exam ? [exam.link_edital && `Edital cadastrado: ${exam.link_edital}`, exam.link_oficial && `Página oficial cadastrada: ${exam.link_oficial}`].filter(Boolean) : [];
+    const [exams, materias] = await Promise.all([
+      get("vestibulares?select=id,nome,instituicao,link_edital,link_oficial&limit=100"),
+      get("materias?select=id,nome&limit=100"),
+    ]);
+    const alvo = vestibular ? normalizar(vestibular) : "";
+    const exam = alvo ? exams.find((v: any) =>
+      normalizar(String(v.nome || "")).includes(alvo) || normalizar(String(v.instituicao || "")).includes(alvo)
+    ) : undefined;
+    const materiaTerm = materia ? normalizar(materia) : "";
+    const materiaCatalogo = materiaTerm
+      ? materias.find((m: any) => normalizar(String(m.nome || "")) === materiaTerm || normalizar(String(m.nome || "")).includes(materiaTerm))
+      : undefined;
+    const links = exam ? [
+      exam.link_edital && "Edital cadastrado: " + exam.link_edital,
+      exam.link_oficial && "Página oficial cadastrada: " + exam.link_oficial,
+    ].filter(Boolean) : [];
+
     const mappings = exam
-      ? await get(`vestibular_conteudo?select=tipo,referencia_id&vestibular_id=eq.${encodeURIComponent(exam.id)}&limit=500`)
+      ? await get("vestibular_conteudo?select=tipo,referencia_id&vestibular_id=eq." + encodeURIComponent(exam.id) + "&limit=500")
       : [];
     const ids = (tipo: string) => [...new Set(mappings.filter((m: any) => m.tipo === tipo).map((m: any) => m.referencia_id))].slice(0, 160);
     const resumoIds = ids("resumo");
     const questaoIds = ids("questao");
-    const inList = (values: string[]) => `(${values.join(",")})`;
-    let [resumos, questoes] = await Promise.all([
-      resumoIds.length ? get(`resumos?select=id,materia_id,titulo,conteudo,fonte&id=in.${inList(resumoIds)}`) : [],
-      questaoIds.length ? get(`questoes?select=id,materia_id,enunciado,resposta_correta,comentario,fonte,ano&id=in.${inList(questaoIds)}`) : [],
+    const [resumosMapeados, questoesMapeadas] = await Promise.all([
+      resumoIds.length ? get("resumos?select=id,materia_id,titulo,conteudo,fonte&id=in." + inList(resumoIds) + filtroAcesso) : [],
+      questaoIds.length ? get("questoes?select=id,materia_id,enunciado,resposta_correta,comentario,fonte,ano&id=in." + inList(questaoIds) + filtroAcesso) : [],
     ]);
 
-    // Vestibulares sem mapeamento confiável ainda aproveitam o acervo geral, filtrado pela matéria.
-    if (!exam || (!resumos.length && !questoes.length)) {
-      const materiasGeral = await get("materias?select=id,nome&limit=100");
-      const termoMateria = materia ? normalizar(materia) : "";
-      const materiaGeral = termoMateria
-        ? materiasGeral.find((m: any) => normalizar(String(m.nome || "")) === termoMateria || normalizar(String(m.nome || "")).includes(termoMateria))
-        : null;
-      const filtroMateria = materiaGeral ? `&materia_id=eq.${encodeURIComponent(materiaGeral.id)}` : "";
-      const limiteGeral = materiaGeral ? 100 : 12;
-      const [resumosGerais, questoesGerais] = await Promise.all([
-        get(`resumos?select=id,materia_id,titulo,conteudo,fonte&order=criado_em.desc&limit=${limiteGeral}${filtroMateria}`),
-        get(`questoes?select=id,materia_id,enunciado,resposta_correta,comentario,fonte,ano&order=id.asc&limit=${materiaGeral ? 200 : 8}${filtroMateria}`),
-      ]);
-      const idsResumoExistentes = new Set(resumos.map((x: any) => x.id));
-      const idsQuestaoExistentes = new Set(questoes.map((x: any) => x.id));
-      resumos = [...resumos, ...resumosGerais.filter((x: any) => !idsResumoExistentes.has(x.id))];
-      questoes = [...questoes, ...questoesGerais.filter((x: any) => !idsQuestaoExistentes.has(x.id))];
-    }
-    const all = [...resumos, ...questoes];
-    const materiaIds = [...new Set(all.map((x: any) => x.materia_id).filter(Boolean))].slice(0, 30);
-    const materias = materiaIds.length ? await get(`materias?select=id,nome&id=in.${inList(materiaIds)}`) : [];
-    const nomes = new Map(materias.map((m: any) => [m.id, m.nome]));
-    const assuntoDe = (x: any) => normalizar(`${nomes.get(x.materia_id) || ""} ${x.titulo || ""} ${x.assunto || ""} ${x.conteudo || ""} ${x.enunciado || ""} ${x.frente || ""} ${x.verso || ""}`);
+    // Cada tipo é complementado de forma independente: um resumo mapeado não deve esconder questões gerais.
+    const filtroMateria = materiaCatalogo ? "&materia_id=eq." + encodeURIComponent(materiaCatalogo.id) : "";
+    const [resumosGerais, questoesGerais] = await Promise.all([
+      !resumosMapeados.length
+        ? get("resumos?select=id,materia_id,titulo,conteudo,fonte&order=criado_em.desc&limit=" + (materiaCatalogo ? 120 : 100) + filtroMateria + filtroAcesso)
+        : [],
+      !questoesMapeadas.length
+        ? get("questoes?select=id,materia_id,enunciado,resposta_correta,comentario,fonte,ano&order=id.asc&limit=" + (materiaCatalogo ? 220 : 180) + filtroMateria + filtroAcesso)
+        : [],
+    ]);
+    const resumos = [...resumosMapeados, ...resumosGerais.filter((x: any) => !resumosMapeados.some((m: any) => m.id === x.id))];
+    const questoes = [...questoesMapeadas, ...questoesGerais.filter((x: any) => !questoesMapeadas.some((m: any) => m.id === x.id))];
+
+    const materiaIds = [...new Set([
+      ...(materiaCatalogo ? [materiaCatalogo.id] : []),
+      ...resumos.map((x: any) => x.materia_id),
+      ...questoes.map((x: any) => x.materia_id),
+    ].filter(Boolean))].slice(0, 30);
+    const materiaQuery = materiaIds.length
+      ? "flashcards?select=id,materia_id,frente,verso,assunto&materia_id=in." + inList(materiaIds) + "&order=assunto.asc&limit=120"
+      : "flashcards?select=id,materia_id,frente,verso,assunto&order=assunto.asc&limit=120";
+    const [materiasEncontradas, cards] = await Promise.all([
+      materiaIds.length ? get("materias?select=id,nome&id=in." + inList(materiaIds)) : Promise.resolve(materias),
+      permissoes.acessoFlashcards ? get(materiaQuery) : Promise.resolve([]),
+    ]);
+    const nomes = new Map(materiasEncontradas.map((m: any) => [m.id, m.nome]));
+    const assuntoDe = (x: any) => normalizar([
+      nomes.get(x.materia_id) || "",
+      x.titulo || "",
+      x.assunto || "",
+      x.conteudo || "",
+      x.enunciado || "",
+      x.frente || "",
+      x.verso || "",
+    ].join(" "));
     const porTema = (items: any[]) => {
+      let elegiveis = materiaCatalogo ? items.filter((x) => x.materia_id === materiaCatalogo.id) : items;
       const temaTerm = tema ? normalizar(tema) : "";
-      const materiaTerm = materia ? normalizar(materia) : "";
-      const temaMatches = temaTerm ? items.filter((x) => assuntoDe(x).includes(temaTerm)) : [];
-      if (temaMatches.length) return temaMatches;
-      return materiaTerm ? items.filter((x) => assuntoDe(x).includes(materiaTerm)) : items;
+      if (temaTerm) return elegiveis.filter((x) => assuntoDe(x).includes(temaTerm));
+      return elegiveis;
     };
+
     const resumosRelevantes = porTema(resumos);
     const questoesRelevantes = porTema(questoes);
-    const rs = resumosRelevantes.slice(0, 5).map((r: any) => `[Resumo | ${nomes.get(r.materia_id) || "Matéria"} | ${r.titulo}] ${String(r.conteudo || "").slice(0, 900)} ${r.fonte ? `(fonte cadastrada: ${r.fonte})` : ""}`);
-    const qs = questoesRelevantes.slice(0, 4).map((q: any) => `[Questão existente | ${nomes.get(q.materia_id) || "Matéria"} | ${q.ano || "sem ano"}] ${String(q.enunciado || "").slice(0, 450)} Gabarito: ${String(q.resposta_correta || "").slice(0, 120)}. Comentário: ${String(q.comentario || "").slice(0, 350)}. ${q.fonte ? `Fonte cadastrada: ${q.fonte}` : ""}`);
-    const cards = materiaIds.length ? await get(`flashcards?select=materia_id,frente,verso,assunto&materia_id=in.${inList(materiaIds)}&limit=40`) : [];
     const cardsRelevantes = porTema(cards);
-    const fs = cardsRelevantes.slice(0, 6).map((c: any) => `[Flashcard | ${nomes.get(c.materia_id) || "Matéria"} | ${c.assunto || ""}] ${String(c.frente || "").slice(0, 160)} → ${String(c.verso || "").slice(0, 260)}`);
+    const resumoIdsVinculados = new Set(resumosMapeados.map((x: any) => x.id));
+    const questaoIdsVinculados = new Set(questoesMapeadas.map((x: any) => x.id));
+    const nomesMateria = (id: string) => String(nomes.get(id) || "Matéria");
+    const encontrados: MaterialAcervoEncontrado[] = [
+      ...resumosRelevantes.slice(0, 4).map((r: any) => ({
+        tipo: "resumo" as const, id: r.id, titulo: String(r.titulo || "Resumo"),
+        trecho: String(r.conteudo || "").replace(/[#*]/g, "").slice(0, 220),
+        materia: nomesMateria(r.materia_id), materia_id: r.materia_id,
+        fonte: r.fonte || undefined, vinculoVestibular: resumoIdsVinculados.has(r.id),
+      })),
+      ...questoesRelevantes.slice(0, 4).map((q: any) => ({
+        tipo: "questao" as const, id: q.id, titulo: String(q.enunciado || "Questão").slice(0, 240),
+        trecho: String(q.comentario || "").slice(0, 220),
+        materia: nomesMateria(q.materia_id), materia_id: q.materia_id,
+        fonte: q.fonte || undefined, ano: q.ano || undefined, vinculoVestibular: questaoIdsVinculados.has(q.id),
+      })),
+      ...cardsRelevantes.slice(0, 6).map((f: any) => ({
+        tipo: "flashcard" as const, id: f.id, titulo: String(f.frente || "Flashcard").slice(0, 180),
+        trecho: String(f.verso || "").slice(0, 220),
+        materia: nomesMateria(f.materia_id), materia_id: f.materia_id,
+        assunto: f.assunto || undefined, vinculoVestibular: false,
+      })),
+    ];
+
+    const resumosTexto = resumosRelevantes.slice(0, 5).map((r: any) =>
+      "[Resumo | " + nomesMateria(r.materia_id) + " | " + r.titulo + "] " + String(r.conteudo || "").slice(0, 900) + (r.fonte ? " (fonte cadastrada: " + r.fonte + ")" : "")
+    );
+    const questoesTexto = questoesRelevantes.slice(0, 4).map((q: any) =>
+      "[Questão existente | " + nomesMateria(q.materia_id) + " | " + (q.ano || "sem ano") + "] " + String(q.enunciado || "").slice(0, 450) + " Gabarito: " + String(q.resposta_correta || "").slice(0, 120) + ". Comentário: " + String(q.comentario || "").slice(0, 350) + (q.fonte ? " Fonte cadastrada: " + q.fonte : "")
+    );
+    const cardsTexto = cardsRelevantes.slice(0, 6).map((f: any) =>
+      "[Flashcard | " + nomesMateria(f.materia_id) + " | " + (f.assunto || "") + "] " + String(f.frente || "").slice(0, 160) + " → " + String(f.verso || "").slice(0, 260)
+    );
     const avisoVestibular = exam
-      ? `Vestibular cadastrado: ${exam.nome} — ${exam.instituicao || ""}. Os vínculos identificam materiais relacionados, mas não comprovam que o edital atual foi revisado.`
-      : `Vestibular "${vestibular}" não encontrado no cadastro. Os itens abaixo vêm do acervo geral e não confirmam conteúdo de edital.`;
-    return [avisoVestibular, ...links, ...referenciasOficiais, trilhaCurricular, ...rs, ...qs, ...fs].filter(Boolean).join("\n").slice(0, 8500);
-  } catch (e) {
+      ? "Vestibular cadastrado: " + exam.nome + " — " + (exam.instituicao || "") + ". Vínculos cadastrados identificam materiais relacionados, mas não comprovam revisão do edital atual."
+      : vestibular
+        ? "Vestibular \"" + vestibular + "\" não encontrado no cadastro. Os itens são do acervo geral e não confirmam conteúdo de edital."
+        : "Os itens abaixo são do acervo geral; não confirmam conteúdo de edital específico.";
+    const contexto = [avisoVestibular, ...links, ...referenciasOficiais, trilhaCurricular, ...resumosTexto, ...questoesTexto, ...cardsTexto]
+      .filter(Boolean).join("\n").slice(0, 8500);
+    return { contexto, encontrados };
+  } catch (_) {
     console.warn("Falha ao consultar materiais do acervo para o tutor.");
-    return [...referenciasOficiais, trilhaCurricular].filter(Boolean).join("\n");
+    return { contexto: [...referenciasOficiais, trilhaCurricular].filter(Boolean).join("\n"), encontrados: [] };
   }
 }
 
-// Verifica limite diário + intervalo mínimo e RESERVA (incrementa) atomicamente no banco, usando o JWT do usuário.
 async function reservarUso(authHeader: string): Promise<Record<string, any> | null> {
   try {
     const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/verificar_e_registrar_uso`, {
@@ -421,7 +522,9 @@ Deno.serve(async (req: Request) => {
     const instrucaoPucAmbigua = alvoDoTexto?.ambiguo ? "O aluno mencionou PUC sem especificar instituição/campus. Não assuma a PUC-Campinas ou outra PUC; peça que identifique a universidade antes de afirmar programa ou regras." : "";
     const contextoDoChat = [dados.contexto, instrucaoPucAmbigua].filter(Boolean).join("\n") || undefined;
     const temaMencionado = dados.tema || detectarTemaCurricular(dados.mensagem);
-    const materiaisAcervo = await carregarMateriaisAcervo(vestibularMencionado, dados.materia, temaMencionado);
+    const permissoesAcervo = await carregarPermissoesAcervoTutor(userId);
+    const acervoTutor = await carregarMateriaisAcervo(vestibularMencionado, dados.materia, temaMencionado, permissoesAcervo);
+    const materiaisAcervo = acervoTutor.contexto;
     const pediuPacoteDeEstudo = (
       /\b(crie|criar|monte|montar|gere|gerar|prepare|preparar|organize|organizar|fa[cç]a|quero|preciso|elabore|elaborar|me ajude|me ajuda)\b/i.test(dados.mensagem) &&
       /\b(estud(ar|o)|plano|cronograma|roteiro|guia|lista|material|pacote|resumo|quest[aã]o|flashcards?|simulado|fichamento)\b/i.test(dados.mensagem)
@@ -512,6 +615,7 @@ Deno.serve(async (req: Request) => {
       resposta,
       fontes_oficiais: fontesOficiais,
       estudo_guiado: pediuPacoteDeEstudo && Boolean(dados.materia || temaMencionado || vestibularMencionado),
+      materiais_encontrados: (/\b(estud|material|lista|resumo|quest[aã]o|flashcards?|aprender|revisar|dominar)\b/i.test(dados.mensagem) ? acervoTutor.encontrados : []),
       uso: { usado, limite, restante: Math.max((limite ?? 0) - (usado ?? 0), 0) },
     });
   } catch (e) {
