@@ -58,7 +58,7 @@ const TRILHAS: TrilhaCurricular[] = [
       "prismas, pirâmides, cilindros, cones e troncos; cálculo de áreas e volumes",
       "esfera, secções, fusos e cunhas esféricas; áreas e volumes; relação de Euler",
     ],
-    nota: "O programa pode ser acrescido de prova específica por curso; o manual consultado é da edição 2027.",
+    nota: "O programa pode ser acrescido de prova específica por curso. O manual é da edição 2027, com provas marcadas para 23 e 24 de outubro de 2026; essa edição já ocorreu, então consulte o manual da próxima edição antes de tratar a lista como atual.",
   },
 ];
 
