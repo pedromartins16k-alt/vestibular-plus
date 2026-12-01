@@ -422,7 +422,10 @@ Deno.serve(async (req: Request) => {
     const contextoDoChat = [dados.contexto, instrucaoPucAmbigua].filter(Boolean).join("\n") || undefined;
     const temaMencionado = dados.tema || detectarTemaCurricular(dados.mensagem);
     const materiaisAcervo = await carregarMateriaisAcervo(vestibularMencionado, dados.materia, temaMencionado);
-    const pediuPacoteDeEstudo = /\b(crie|criar|monte|montar|gere|gerar|prepare|preparar|organize|organizar|quero estudar|me ajude a estudar|plano de estudo|lista de estudo|material completo)\b/i.test(dados.mensagem);
+    const pediuPacoteDeEstudo = (
+      /\b(crie|criar|monte|montar|gere|gerar|prepare|preparar|organize|organizar|fa[cç]a|quero|preciso|elabore|elaborar|me ajude|me ajuda)\b/i.test(dados.mensagem) &&
+      /\b(estud(ar|o)|plano|cronograma|roteiro|guia|lista|material|pacote|resumo|quest[aã]o|flashcards?|simulado|fichamento)\b/i.test(dados.mensagem)
+    ) || /\b(quero estudar|me ajude a estudar)\b/i.test(dados.mensagem);
 
     // 3) LIMITE DIÁRIO + INTERVALO MÍNIMO + RESERVA (atômico no banco), ANTES da Groq
     const uso = await reservarUso(authHeader);
