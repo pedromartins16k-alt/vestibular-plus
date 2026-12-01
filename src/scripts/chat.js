@@ -1657,7 +1657,7 @@ async function enviarMensagem(mensagem) {
       if (solicitouFlashcards || data.estudo_guiado) {
         integrarChatParaFlashcards(data.resposta);
       }
-      if (solicitouProjeto) {
+      if (solicitouProjeto || data.estudo_guiado) {
         integrarChatParaProjeto(data.resposta, mensagem);
       }
 
