@@ -1593,8 +1593,8 @@
     <footer class="chat-bottom-bar">
       <div class="bottom-bar-inner">
         <form class="input-card" id="form-mensagem">
-          <input type="file" id="input-anexo-file" style="display:none;" accept="image/*,.pdf,.txt" />
-          <button type="button" class="btn-anexo" id="btn-anexo" title="Anexar imagem ou arquivo de exercício (preparado)">
+          <input type="file" id="input-anexo-file" style="display:none;" accept=".txt,text/plain" />
+          <button type="button" class="btn-anexo" id="btn-anexo" title="Anexar material de texto .txt" aria-label="Anexar arquivo de texto .txt">
             📎
           </button>
           <textarea
@@ -1603,7 +1603,6 @@
             aria-label="Mensagem para o tutor de IA"
             rows="1"
             placeholder="Digite sua dúvida..."
-            required
             autocomplete="off"
           ></textarea>
           <button type="submit" class="btn-enviar" id="btn-enviar" title="Enviar mensagem (Enter)" aria-label="Enviar mensagem">
