@@ -5,6 +5,7 @@ import json
 import os
 import subprocess
 import sys
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -17,6 +18,22 @@ SOURCES = [
     {"id": "ita", "name": "ITA — Edital do Vestibular 2027", "url": "https://vestibular.ita.br/instrucoes/edital_2027.pdf", "catalog": "supabase/functions/chat-ia/fontes-programas.ts"},
     {"id": "puc-campinas", "name": "PUC-Campinas — Manual do Vestibular 2027", "url": "https://vestibular.puc-campinas.edu.br/wp-content/uploads/2026/08/manual-candidato-vestibular-1.pdf", "catalog": "supabase/functions/chat-ia/fontes-programas.ts"},
 ]
+
+def api_request(url, payload=None):
+    data = json.dumps(payload).encode() if payload is not None else None
+    request = urllib.request.Request(
+        url,
+        data=data,
+        headers={
+            "Accept": "application/vnd.github+json",
+            "Authorization": f"Bearer {TOKEN}",
+            "X-GitHub-Api-Version": "2022-11-28",
+            "Content-Type": "application/json",
+        },
+        method="POST" if payload is not None else "GET",
+    )
+    with urllib.request.urlopen(request, timeout=30) as response:
+        return json.loads(response.read())
 
 def fetch_digest(source):
     request = urllib.request.Request(source["url"], headers={"User-Agent": "VestibularPlusOfficialSourceMonitor/1.0"})
@@ -38,6 +55,9 @@ def fetch_digest(source):
         return digest.hexdigest(), total
 
 def open_review_issue(changes):
+    fingerprint_data = "|".join(f"{source['id']}:{current}" for source, _, current, _ in changes)
+    fingerprint = hashlib.sha256(fingerprint_data.encode()).hexdigest()[:12]
+    title = f"Revisar mudança em fonte oficial [{fingerprint}]"
     sections = []
     for source, previous, current, size in changes:
         sections.append(
@@ -55,17 +75,13 @@ def open_review_issue(changes):
         + "\n\n".join(sections)
         + "\n\nApós revisar, atualize verificadoEm, edicao e observações no catálogo, além dos materiais relacionados se aplicável."
     )
-    payload = json.dumps({"title": "Revisar mudança em fonte oficial de vestibular", "body": body}).encode()
-    request = urllib.request.Request(
-        f"https://api.github.com/repos/{REPO}/issues",
-        data=payload,
-        headers={"Accept": "application/vnd.github+json", "Authorization": f"Bearer {TOKEN}", "X-GitHub-Api-Version": "2022-11-28", "Content-Type": "application/json"},
-        method="POST",
-    )
-    with urllib.request.urlopen(request, timeout=30) as response:
-        result = json.loads(response.read())
+    issues_url = f"https://api.github.com/repos/{REPO}/issues?state=open&per_page=100"
+    open_issues = api_request(issues_url)
+    if any(issue.get("title") == title for issue in open_issues):
+        print(f"Issue de revisão já aberta: {title}")
+        return
+    result = api_request(f"https://api.github.com/repos/{REPO}/issues", {"title": title, "body": body})
     print(f'Issue de revisão criada: {result.get("html_url", "(link indisponível)")}')
-    return result
 
 def save_state_and_push(state):
     STATE_PATH.write_text(json.dumps({"sources": state}, indent=2) + "\n", encoding="utf-8")
@@ -77,7 +93,7 @@ def save_state_and_push(state):
         print("Nenhuma mudança nas fontes oficiais.")
         return
     subprocess.run(["git", "commit", "-m", "chore: atualizar hashes das fontes oficiais"], check=True)
-    subprocess.run(["git", "push", "origin", "HEAD"], check=True)
+    subprocess.run(["git", "push", "origin", "HEAD:main"], check=True)
 
 def main():
     state = json.loads(STATE_PATH.read_text(encoding="utf-8")).get("sources", {}) if STATE_PATH.exists() else {}
