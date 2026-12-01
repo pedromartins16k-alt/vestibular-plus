@@ -127,6 +127,12 @@ function extrairTermosAcervo(texto: string, materia?: string, vestibular?: strin
   return [...new Set(tokens(texto).filter((t) => t.length >= 4 && !/^\d+$/.test(t) && !ignorar.has(t) && !contexto.has(t)))].slice(0, 10);
 }
 
+function fontePrecisaRevalidacao(verificadoEm: string): boolean {
+  const instante = Date.parse(verificadoEm + "T00:00:00Z");
+  if (!Number.isFinite(instante)) return true;
+  return (Date.now() - instante) / 86_400_000 > 120;
+}
+
 type PermissoesAcervoTutor = { bancoCompleto: boolean; acessoFlashcards: boolean };
 
 async function carregarPermissoesAcervoTutor(userId: string): Promise<PermissoesAcervoTutor> {
@@ -173,7 +179,7 @@ async function carregarMateriaisAcervo(vestibular: string | undefined, materia: 
 
   const fonteOficial = vestibular ? buscarFontePrograma(vestibular) : undefined;
   const referenciasOficiais = fonteOficial
-    ? ["[Fonte oficial para consulta | " + fonteOficial.instituicao + " | " + fonteOficial.edicao + "] " + fonteOficial.titulo + ". " + fonteOficial.observacao + " URL: " + fonteOficial.url + ". O texto integral desta fonte não está indexado neste chat; não atribua tópicos específicos a ela sem material correspondente no acervo."]
+    ? ["[Fonte oficial para consulta | " + fonteOficial.instituicao + " | " + fonteOficial.edicao + " | verificada em " + fonteOficial.verificadoEm + "] " + fonteOficial.titulo + ". " + fonteOficial.observacao + (fontePrecisaRevalidacao(fonteOficial.verificadoEm) ? " A data de verificação tem mais de 120 dias ou é inválida: avise o aluno que a edição precisa ser confirmada na fonte oficial antes de afirmar que as regras continuam vigentes." : "") + " URL: " + fonteOficial.url + ". O texto integral desta fonte não está indexado neste chat; não atribua tópicos específicos a ela sem material correspondente no acervo."]
     : [];
   const trilhaCurricular = fonteOficial ? carregarTrilhaCurricular(fonteOficial.id, tema || "") : "";
   const headers = { apikey: SUPABASE_SERVICE_ROLE_KEY, Authorization: "Bearer " + SUPABASE_SERVICE_ROLE_KEY };
@@ -647,6 +653,8 @@ Deno.serve(async (req: Request) => {
       edicao: fonteParaResposta.edicao,
       url: fonteParaResposta.url,
       observacao: fonteParaResposta.observacao,
+      verificadoEm: fonteParaResposta.verificadoEm,
+      precisaRevalidacao: fontePrecisaRevalidacao(fonteParaResposta.verificadoEm),
     }] : [];
     return json(200, {
       resposta,
