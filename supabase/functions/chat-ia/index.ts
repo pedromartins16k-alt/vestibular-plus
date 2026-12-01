@@ -487,7 +487,7 @@ Deno.serve(async (req: Request) => {
     const limite = uso.limite;
     return json(200, {
       resposta,
-      estudo_guiado: materiaisAcervo.includes("[Trilha curricular para gerar material") && /\b(estudar|preparar|prepare|material|quest[aã]o|flashcard|resumo|plano|cronograma|conte[uú]do|aprender)\b/i.test(dados.mensagem),
+      estudo_guiado: materiaisAcervo.includes("[Trilha curricular para gerar material") && /\b(estudar|preparar|prepare|material|lista|trilha|roteiro|guia|quest[aã]o|flashcard|resumo|plano|cronograma|conte[uú]do|aprender)\b/i.test(dados.mensagem),
       uso: { usado, limite, restante: Math.max((limite ?? 0) - (usado ?? 0), 0) },
     });
   } catch (e) {
