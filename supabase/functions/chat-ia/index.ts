@@ -1,5 +1,5 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { buscarFontePrograma, detectarFontePrograma, detectarVestibularAlvo } from "./fontes-programas.ts";
+import { buscarFontePrograma, detectarVestibularAlvo } from "./fontes-programas.ts";
 import { carregarTrilhaCurricular, detectarTemaCurricular } from "./trilhas-curriculares.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
