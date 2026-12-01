@@ -28,6 +28,15 @@ export function obterVestibulares() {
   return vestibularesData?.vestibulares || [];
 }
 
+function dataDaProvaEhFutura(dataStr) {
+  if (!dataStr) return false;
+  const dataProva = new Date(dataStr + 'T00:00:00');
+  if (Number.isNaN(dataProva.getTime())) return false;
+  const hoje = new Date();
+  hoje.setHours(0, 0, 0, 0);
+  return dataProva >= hoje;
+}
+
 async function carregarVestibulares() {
   return obterVestibulares();
 }
@@ -336,15 +345,17 @@ function criarModalObjetivo() {
     if (vest) {
       grupoData.style.display = 'block';
 
-      // Preenche ou limpa a data da 1ª fase
-      if (vest.primeira_fase?.data) {
+      // Só assume como prazo-alvo uma data oficial que ainda não passou.
+      if (vest.primeira_fase?.data && dataDaProvaEhFutura(vest.primeira_fase.data)) {
         inpData.value = vest.primeira_fase.data;
         msgData.style.display = 'block';
-        msgData.textContent = `📌 Data oficial: ${vest.primeira_fase.data_formatada || vest.primeira_fase.data}`;
+        msgData.textContent = `📌 Data oficial da edição ${vest.edicao}: ${vest.primeira_fase.data_formatada || vest.primeira_fase.data}`;
       } else {
         inpData.value = '';
         msgData.style.display = 'block';
-        msgData.textContent = 'ℹ️ Data oficial ainda não divulgada pela banca. Preencha manualmente se desejar.';
+        msgData.textContent = vest.primeira_fase?.data
+          ? `⚠️ A data cadastrada para ${vest.edicao} já passou. Confira a próxima edição no site oficial e informe a nova data quando for divulgada.`
+          : 'ℹ️ Data oficial ainda não divulgada pela banca. Preencha manualmente se desejar.';
       }
 
       // Preenche universidade se disponível no vestibular
@@ -396,7 +407,9 @@ function preencherFormulario(modal, objetivo) {
     if (msgData) {
       if (vest?.primeira_fase?.data) {
         msgData.style.display = 'block';
-        msgData.textContent = `📌 Data oficial: ${vest.primeira_fase.data_formatada || vest.primeira_fase.data}`;
+        msgData.textContent = dataDaProvaEhFutura(vest.primeira_fase.data)
+          ? `📌 Data oficial da edição ${vest.edicao}: ${vest.primeira_fase.data_formatada || vest.primeira_fase.data}`
+          : `⚠️ A data cadastrada para ${vest.edicao} já passou. Confira a próxima edição no site oficial.`;
       } else if (objetivo.data_prova) {
         msgData.style.display = 'block';
         msgData.textContent = 'ℹ️ Data personalizada pelo estudante.';
@@ -429,7 +442,7 @@ function coletarDadosFormulario(modal, vestibulares) {
     vestibular_nome: vest ? `${vest.nome} ${vest.edicao}` : sel.options[sel.selectedIndex]?.text,
     universidade: inpUniv?.value?.trim() || (vest?.instituicao || ''),
     curso: inpCurso?.value?.trim() || '',
-    data_prova: inpData?.value || vest?.primeira_fase?.data || null,
+    data_prova: inpData?.value || (dataDaProvaEhFutura(vest?.primeira_fase?.data) ? vest.primeira_fase.data : null),
     edital_questoes: vest?.primeira_fase?.total_questoes || null
   };
 }
