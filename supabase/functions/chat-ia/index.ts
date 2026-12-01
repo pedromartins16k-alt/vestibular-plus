@@ -94,6 +94,10 @@ function normalizar(v: string) {
 // Recupera conteúdo já cadastrado, sem gravar no banco. Falhas no acervo não interrompem o chat.
 async function carregarMateriaisAcervo(vestibular?: string, materia?: string, tema?: string): Promise<string> {
   if (!vestibular) return "";
+  const fonteOficial = buscarFontePrograma(vestibular);
+  const referenciasOficiais = fonteOficial
+    ? ["[Fonte oficial para consulta | " + fonteOficial.instituicao + " | " + fonteOficial.edicao + "] " + fonteOficial.titulo + ". " + fonteOficial.observacao + " URL: " + fonteOficial.url + ". O texto integral desta fonte não está indexado neste chat; não atribua tópicos específicos a ela sem material correspondente no acervo."]
+    : [];
   const headers = { apikey: SUPABASE_SERVICE_ROLE_KEY, Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}` };
   const prazoBusca = Date.now() + 5000;
   const get = async (path: string) => {
@@ -160,14 +164,10 @@ async function carregarMateriaisAcervo(vestibular?: string, materia?: string, te
     const avisoVestibular = exam
       ? `Vestibular cadastrado: ${exam.nome} — ${exam.instituicao || ""}. Os vínculos identificam materiais relacionados, mas não comprovam que o edital atual foi revisado.`
       : `Vestibular "${vestibular}" não encontrado no cadastro. Os itens abaixo vêm do acervo geral e não confirmam conteúdo de edital.`;
-    const fonteOficial = buscarFontePrograma(vestibular);
-    const referenciasOficiais = fonteOficial
-      ? ["[Fonte oficial para consulta | " + fonteOficial.instituicao + " | " + fonteOficial.edicao + "] " + fonteOficial.titulo + ". " + fonteOficial.observacao + " URL: " + fonteOficial.url + ". O texto integral desta fonte não está indexado neste chat; não atribua tópicos específicos a ela sem material correspondente no acervo."]
-      : [];
     return [avisoVestibular, ...links, ...referenciasOficiais, ...rs, ...qs, ...fs].join("\n").slice(0, 8500);
   } catch (e) {
     console.warn("Falha ao consultar materiais do acervo para o tutor.");
-    return "";
+    return referenciasOficiais.join("\n");
   }
 }
 
