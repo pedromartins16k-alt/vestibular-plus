@@ -2,7 +2,7 @@
  * diagnostico.js — Lógica Oficial do Diagnóstico Inicial
  *
  * Características pedagógicas e técnicas:
- *  1. Seleção balanceada de questões reais do banco Supabase por matéria.
+ *  1. Seleção balanceada do acervo oficial, completada por questões autorais quando necessário.
  *  2. Sem correção imediata: o aluno responde, navega, altera e conclui conscientemente.
  *  3. Resumo pré-finalização: contagem de respondidas vs pendentes.
  *  4. Cálculo de desempenho real por matéria e classificação consistente (Inicial, Em desenvolvimento, Intermediário, Consolidado).
@@ -14,9 +14,10 @@
 
 import { supabase } from '../lib/supabaseClient.js';
 import materiasAssuntosData from '../data/materias-assuntos.json';
+import { QUESTOES_DIAGNOSTICO_FALLBACK } from '../data/questoes-diagnostico-fallback.js';
 
 const CONFIG = {
-  questoesPorMateria: 3, // 3 questões x 7 matérias = 21 questões reais
+  questoesPorMateria: 3, // até 3 questões por matéria, com amostra autoral se faltar conteúdo
   materias: [
     'Matemática',
     'Português',
@@ -153,83 +154,90 @@ function configurarBotoes() {
 }
 
 // ----------------------------------------------------------------
-// CARREGAMENTO DAS QUESTÕES REAIS DO SUPABASE
+// CARREGAMENTO DO ACERVO, COM FALLBACK AUTORAL
 // ----------------------------------------------------------------
 async function carregarQuestoes() {
+  const porMateria = Object.fromEntries(CONFIG.materias.map(m => [m, []]));
+  let questoesBanco = [];
+  let mapaMaterias = {};
+
   try {
-    const { data: materias, error: errMat } = await supabase
-      .from('materias')
-      .select('id, nome');
-
-    if (errMat || !materias) throw errMat || new Error('Materias não encontradas');
-
-    const mapaMaterias = {};
-    materias.forEach(m => {
-      const chave = CONFIG.materias.find(c => c.toLowerCase() === m.nome.toLowerCase());
-      if (chave) mapaMaterias[m.id] = chave;
-    });
-
-    const idsValidos = Object.keys(mapaMaterias);
-
-    // Carrega questões do acervo real
-    const { data: questoes, error: errQ } = await supabase
-      .from('questoes')
-      .select('id, enunciado, alternativas, resposta_correta, comentario, dificuldade, materia_id')
-      .in('materia_id', idsValidos)
-      .limit(300);
-
-    if (errQ || !questoes || questoes.length === 0) {
-      throw errQ || new Error('Nenhuma questão retornada');
-    }
-
-    // Organiza por disciplina
-    const porMateria = {};
-    CONFIG.materias.forEach(m => { porMateria[m] = []; });
-
-    questoes.forEach(q => {
-      const matNome = mapaMaterias[q.materia_id];
-      if (matNome && porMateria[matNome]) {
-        const assunto = identificarAssunto(matNome, q);
-        porMateria[matNome].push({
-          ...q,
-          materiaNome: matNome,
-          assuntoNome: assunto
-        });
+    const { data: materias, error: errMat } = await supabase.from('materias').select('id, nome');
+    if (!errMat && Array.isArray(materias) && materias.length) {
+      materias.forEach(m => {
+        const chave = CONFIG.materias.find(c => c.toLowerCase() === String(m.nome || '').toLowerCase());
+        if (chave) mapaMaterias[m.id] = chave;
+      });
+      const idsValidos = Object.keys(mapaMaterias);
+      if (idsValidos.length) {
+        const { data, error } = await supabase
+          .from('questoes')
+          .select('id, enunciado, alternativas, resposta_correta, comentario, dificuldade, materia_id')
+          .in('materia_id', idsValidos)
+          .limit(300);
+        if (!error && Array.isArray(data)) questoesBanco = data;
       }
-    });
-
-    // Seleciona até CONFIG.questoesPorMateria de cada matéria
-    const selecionadas = [];
-    CONFIG.materias.forEach(m => {
-      const disponiveis = porMateria[m] || [];
-      // Embaralha seleção interna
-      disponiveis.sort(() => Math.random() - 0.5);
-      const amostra = disponiveis.slice(0, CONFIG.questoesPorMateria);
-      selecionadas.push(...amostra);
-    });
-
-    // Embaralha para alternar matérias durante o teste
-    estado.questoes = selecionadas.sort(() => Math.random() - 0.5);
-
-    // Atualiza contadores na tela de apresentação
-    const totalQ = estado.questoes.length;
-    const elNumQ = document.getElementById('num-questoes-diag');
-    if (elNumQ) elNumQ.textContent = totalQ;
-
-    const elTempo = document.getElementById('tempo-estimado-diag');
-    if (elTempo) elTempo.textContent = `~${Math.round(totalQ * 1.5)}`;
-
-    const elNumMat = document.getElementById('num-materias-diag');
-    if (elNumMat) elNumMat.textContent = CONFIG.materias.length;
-
+    }
   } catch (err) {
-    console.error('[diagnostico] Erro ao carregar questões:', err);
-    document.getElementById('tela-loading').innerHTML = `
-      <div class="card" style="padding:40px; text-align:center;">
-        <p style="color:var(--color-danger); font-weight:700; margin-bottom:12px;">Não foi possível carregar as questões do diagnóstico.</p>
-        <button class="btn btn-secondary" onclick="window.location.reload()">Tentar novamente</button>
-      </div>
-    `;
+    console.warn('[diagnostico] Acervo indisponível; usando amostra autoral local.', err);
+  }
+
+  questoesBanco.forEach(q => {
+    const materiaNome = mapaMaterias[q.materia_id];
+    if (!materiaNome || !porMateria[materiaNome]) return;
+    porMateria[materiaNome].push({
+      ...q,
+      materiaNome,
+      assuntoNome: identificarAssunto(materiaNome, q),
+      fonte_diagnostico: 'acervo'
+    });
+  });
+
+  let usouFallback = false;
+  CONFIG.materias.forEach(materia => {
+    const disponiveis = porMateria[materia];
+    if (disponiveis.length < CONFIG.questoesPorMateria) {
+      const idsExistentes = new Set(disponiveis.map(q => q.id));
+      const fallback = QUESTOES_DIAGNOSTICO_FALLBACK
+        .filter(q => q.materiaNome === materia && !idsExistentes.has(q.id))
+        .map(q => ({ ...q, fonte_diagnostico: 'autoral' }));
+      disponiveis.push(...fallback);
+    }
+    if (disponiveis.some(q => q.fonte_diagnostico === 'autoral')) usouFallback = true;
+  });
+
+  const selecionadas = [];
+  CONFIG.materias.forEach(materia => {
+    const disponiveis = porMateria[materia];
+    disponiveis.sort(() => Math.random() - 0.5);
+    selecionadas.push(...disponiveis.slice(0, CONFIG.questoesPorMateria));
+  });
+
+  estado.questoes = selecionadas.sort(() => Math.random() - 0.5);
+  estado.usouFallback = usouFallback;
+
+  if (!estado.questoes.length) {
+    const loading = document.getElementById('tela-loading');
+    if (loading) loading.innerHTML = '<div class="card" role="alert" style="padding:32px;text-align:center;"><p style="font-weight:700;margin-bottom:12px;">Não foi possível preparar seu diagnóstico.</p><button class="btn btn-secondary" id="btn-tentar-diagnostico">Tentar novamente</button></div>';
+    document.getElementById('btn-tentar-diagnostico')?.addEventListener('click', () => window.location.reload());
+    return;
+  }
+
+  const totalQ = estado.questoes.length;
+  const elNumQ = document.getElementById('num-questoes-diag');
+  if (elNumQ) elNumQ.textContent = totalQ;
+  const elTempo = document.getElementById('tempo-estimado-diag');
+  if (elTempo) elTempo.textContent = '~' + Math.round(totalQ * 1.5);
+  const elNumMat = document.getElementById('num-materias-diag');
+  if (elNumMat) elNumMat.textContent = CONFIG.materias.filter(m => porMateria[m].length).length;
+
+  if (usouFallback) {
+    const aviso = document.createElement('p');
+    aviso.className = 'diag-aviso-fallback';
+    aviso.textContent = 'Incluímos questões autorais de referência onde o acervo ainda não tem itens suficientes. Elas servem para orientar seu plano inicial e não são questões oficiais.';
+    aviso.style.cssText = 'font-size:.82rem;line-height:1.5;color:var(--text-secondary);margin:14px 0 0;';
+    const intro = document.getElementById('tela-intro');
+    if (intro && !intro.querySelector('.diag-aviso-fallback')) intro.appendChild(aviso);
   }
 }
 
