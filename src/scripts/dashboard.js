@@ -433,34 +433,40 @@ async function carregarMateriasEProgresso(sessoes, diagnostico) {
 
     elMateriaList.innerHTML = materias.slice(0, 7).map(m => {
       const cor = m.cor || 'var(--color-primary-500, #7c3aed)';
-      let pct = 0;
-
-      // Busca no resultado do diagnóstico
       const diagMateria = Object.entries(diagResultados).find(([k]) =>
         k.toLowerCase().includes(m.nome.toLowerCase().split(' ')[0])
       );
+      let total = 0;
+      let acertos = 0;
+      let origem = '';
 
-      if (diagMateria && diagMateria[1]?.total > 0) {
-        pct = Math.round((diagMateria[1].acertos / diagMateria[1].total) * 100);
+      if (diagMateria && Number(diagMateria[1]?.total) > 0) {
+        total = Number(diagMateria[1].total);
+        acertos = Number(diagMateria[1].acertos || 0);
+        origem = 'diagnóstico';
       } else {
-        // Fallback: calcula com base nas sessões
         const sessoesMateria = (sessoes || []).filter(s => s.materia_id === m.id && s.tipo === 'questoes');
-        if (sessoesMateria.length > 0) {
-          const acertos = sessoesMateria.filter(s => s.acertou).length;
-          pct = Math.round((acertos / sessoesMateria.length) * 100);
-        }
+        total = sessoesMateria.length;
+        acertos = sessoesMateria.filter(s => s.acertou === true).length;
+        if (total > 0) origem = 'questões respondidas';
       }
+
+      const pct = total > 0 ? Math.round((acertos / total) * 100) : null;
+      const detalhe = total > 0
+        ? `${total} ${origem} · ${acertos} acertos`
+        : 'Sem respostas registradas ainda';
 
       return `
         <div class="materia-prog-row">
           <span class="materia-dot" style="background:${cor}; width:8px; height:8px; border-radius:50%; flex-shrink:0;"></span>
           <span class="materia-prog-nome" title="${m.nome}">${m.nome}</span>
-          <div class="materia-prog-track">
-            <div class="materia-prog-fill" style="width:${pct}%; background:${cor};"></div>
+          <div class="materia-prog-track" role="progressbar" aria-label="Aproveitamento em ${m.nome}" aria-valuemin="0" aria-valuemax="100" ${pct === null ? 'aria-valuetext="Sem dados"' : `aria-valuenow="${pct}"`}>
+            <div class="materia-prog-fill" style="width:${pct ?? 0}%; background:${cor};"></div>
           </div>
-          <span class="materia-prog-pct" style="color:${cor};">${pct > 0 ? pct + '%' : '0%'}</span>
-          <a href="./questoes.html?materia=${m.id}" class="see-all" style="font-size:0.75rem; margin-left:4px;" title="Praticar ${m.nome}">Praticar →</a>
+          <span class="materia-prog-pct" style="color:${cor};" title="${detalhe}">${pct === null ? '—' : pct + '%'}</span>
+          <a href="./questoes.html?materia=${encodeURIComponent(m.id)}" class="see-all" style="font-size:0.75rem; margin-left:4px;" title="Praticar ${m.nome}">Praticar →</a>
         </div>
+        <div class="materia-prog-fonte" style="margin:-2px 0 8px 16px;font-size:0.68rem;color:var(--text-secondary);">${detalhe}</div>
       `;
     }).join('');
   } catch (err) {
