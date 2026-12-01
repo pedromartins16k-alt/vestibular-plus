@@ -1735,6 +1735,19 @@ function renderizarFontesOficiais(linha, fontes) {
       nota.style.cssText = 'margin-top:3px;color:var(--text-secondary);';
       item.appendChild(nota);
     }
+    if (fonte.verificadoEm) {
+      const atualidade = document.createElement('div');
+      let dataVerificacao = fonte.verificadoEm;
+      const data = new Date(`${fonte.verificadoEm}T00:00:00`);
+      if (!Number.isNaN(data.getTime())) {
+        dataVerificacao = data.toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' });
+      }
+      atualidade.textContent = fonte.precisaRevalidacao
+        ? `Verificação antiga (${dataVerificacao}). Confirme a edição atual no site oficial.`
+        : `Fonte conferida em ${dataVerificacao}.`;
+      atualidade.style.cssText = `margin-top:4px;color:${fonte.precisaRevalidacao ? 'var(--color-warning, #f59e0b)' : 'var(--text-secondary)'};`;
+      item.appendChild(atualidade);
+    }
     caixa.appendChild(item);
   });
   if (caixa.childElementCount > 1) bubble.appendChild(caixa);
