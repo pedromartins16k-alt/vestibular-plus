@@ -1604,6 +1604,7 @@ function injetarControlesTutor() {
     grupo.appendChild(botao);
   });
   formEl.parentElement?.insertBefore(grupo, formEl);
+  atualizarControlesTutor();
 }
 
 function atualizarControlesTutor() {
